@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "npx cross-env NODE_OPTIONS=\"--require ./patch.cjs --max-old-space-size=4096\" next build",
+    "build": "cross-env NODE_OPTIONS=\"--require ./patch.cjs --max-old-space-size=4096\" next build",
     "check": "next lint && tsc --noEmit",
     "db:generate": "prisma migrate dev",
     "db:migrate": "prisma migrate deploy",
@@ -20,8 +20,10 @@
     "preview": "next build && next start",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "remotion": "remotion studio remotion/index.ts",
-    "video:render": "remotion render remotion/index.ts Promo out/maslahal-promo.mp4 --concurrency=2"
+    "remotion": "node --require ./patch.cjs node_modules/@remotion/cli/remotion-cli.js studio remotion/index.ts",
+    "video:intro": "node --require ./patch.cjs node_modules/@remotion/cli/remotion-cli.js render remotion/index.ts TitleIntro out/maslasolve-title-intro.mp4 --concurrency=2",
+    "video:render": "node --require ./patch.cjs node_modules/@remotion/cli/remotion-cli.js render remotion/index.ts MaslaSolveDemo out/maslasolve-demo-voiced.mp4 --concurrency=4",
+    "video:max": "node --require ./patch.cjs node_modules/@remotion/cli/remotion-cli.js render remotion/index.ts MaslaSolveMax out/maslasolve-demo-max.mp4 --concurrency=4"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.7.2",

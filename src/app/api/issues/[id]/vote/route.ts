@@ -1,17 +1,19 @@
 import { NextResponse } from "next/server";
 import { db } from "~/server/db";
+import { auth } from "~/server/auth";
 
 export async function POST(
-  request: Request,
+  _request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
 
   try {
-    const { userId } = (await request.json()) as { userId?: string };
+    const session = await auth();
+    const userId = session?.user?.id;
 
     if (!userId) {
-      return NextResponse.json({ error: "User ID required" }, { status: 400 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const existingVote = await db.vote.findUnique({

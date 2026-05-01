@@ -27,6 +27,7 @@
     /* Path Aliases */
     "baseUrl": ".",
     "paths": {
+      "remotion": ["./node_modules/remotion/dist/cjs/index.d.ts"],
       "~/*": ["./src/*"]
     }
   },
@@ -38,5 +39,5 @@
     "**/*.js",
     ".next/types/**/*.ts"
   ],
-  "exclude": ["node_modules", "generated", "patch.cjs", "remotion", "prisma/*.js"]
+  "exclude": ["node_modules", "generated", "patch.cjs", "remotion", "remotion/**/*", "prisma/*.js"]
 }

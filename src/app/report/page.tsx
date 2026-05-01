@@ -9,6 +9,7 @@ import { MS_TOKENS } from "~/lib/tokens";
 import { MSGetCat, getIcon, MSCategories } from "~/lib/data";
 import { useUploadThing } from "~/lib/uploadthing";
 import { createIssue } from "~/lib/api";
+import { IssueImage } from "~/components/issue-image";
 
 const LeafletMap = dynamic(() => import("~/components/leaflet-map"), {
   ssr: false,
@@ -28,7 +29,6 @@ function areaFromLatLng(lat: number, lng: number): string {
   return "Lahore";
 }
 
-const CATEGORY_OPTIONS = MSCategories.map((c) => ({ value: c.id, label: c.label }));
 const PRIORITY_OPTIONS = [
   { value: "low", label: "Low" },
   { value: "medium", label: "Medium" },
@@ -73,8 +73,13 @@ export default function ReportPage() {
   const [similarIssues, setSimilarIssues] = useState<SimilarIssue[]>([]);
 
   const rewriteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const descRef = useRef(desc);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+
+  useEffect(() => {
+    descRef.current = desc;
+  }, [desc]);
 
   const { startUpload } = useUploadThing("imageUploader", {
     onClientUploadComplete: (res) => {
@@ -90,6 +95,10 @@ export default function ReportPage() {
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (!session?.user) {
+      router.push("/auth/signin");
+      return;
+    }
     setUploading(true);
     setErrors({});
     await startUpload([file]);
@@ -101,7 +110,6 @@ export default function ReportPage() {
   const activeCategory = (photoUrl && !showManual) ? aiCategory : manualCategory;
   const activePriority = (photoUrl && !showManual) ? aiPriority : manualPriority;
   const cat = MSGetCat(activeCategory);
-  const CatIcon = getIcon(cat.icon);
 
   // Geolocation on mount
   useEffect(() => {
@@ -213,7 +221,7 @@ export default function ReportPage() {
           });
           if (res.ok) {
             const data = await res.json() as { rewritten?: string };
-            if (data.rewritten) setDesc(data.rewritten);
+            if (data.rewritten && descRef.current === value) setDesc(data.rewritten);
           }
         } catch { /* silent */ } finally {
           setRewriteLoading(false);
@@ -312,7 +320,7 @@ export default function ReportPage() {
             {hasPhoto ? (
               /* Photo preview */
               <div style={{ position: "relative", aspectRatio: "16/9" }}>
-                <div style={{ position: "absolute", inset: 0, background: `url(${photoUrl}) center/cover` }} />
+                <IssueImage src={photoUrl} alt="Uploaded issue preview" sizes="(max-width: 480px) 100vw, 480px" />
                 {aiThinking && (
                   <div style={{ position: "absolute", inset: 0, background: "rgba(11,26,36,0.6)", display: "flex", alignItems: "center", justifyContent: "center", flexDirection: "column", color: "#fff", gap: 10 }}>
                     <div style={{ width: 48, height: 48, borderRadius: 14, background: `linear-gradient(135deg, ${T.blue[500]}, #6E48F0)`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22 }}>✱</div>
@@ -326,6 +334,7 @@ export default function ReportPage() {
                 )}
                 <button
                   onClick={() => { setPhotoUrl(null); setPhotoSkipped(false); setShowManual(false); setSimilarIssues([]); }}
+                  aria-label="Retake photo"
                   style={{ all: "unset", cursor: "pointer", position: "absolute", right: 10, bottom: 10, background: "rgba(11,26,36,0.78)", color: "#fff", padding: "5px 12px", borderRadius: 99, fontSize: 12, fontWeight: 500, display: "inline-flex", alignItems: "center", gap: 6 }}
                 >
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></svg>
@@ -366,6 +375,7 @@ export default function ReportPage() {
                 <button
                   onClick={() => fileInputRef.current?.click()}
                   disabled={uploading}
+                  aria-label="Take or upload photo"
                   style={{
                     all: "unset", cursor: uploading ? "wait" : "pointer",
                     display: "flex", alignItems: "center", justifyContent: "center", gap: 10,
@@ -574,6 +584,7 @@ export default function ReportPage() {
               </div>
               <button
                 onClick={() => setLocked(!locked)}
+                aria-pressed={locked}
                 style={{ all: "unset", cursor: "pointer", fontSize: 12, fontWeight: 600, color: locked ? T.resolved : T.blue[600] }}
               >
                 {locked ? "✓ Locked" : "Tap map to adjust"}
@@ -614,6 +625,7 @@ export default function ReportPage() {
               onChange={(e) => handleDescChange(e.target.value)}
               placeholder={photoSkipped ? "Describe the issue clearly (required without photo)." : "Add a short note. AI will improve it for civic clarity."}
               rows={3}
+              maxLength={300}
               style={{ all: "unset", display: "block", width: "100%", boxSizing: "border-box", fontSize: 14, fontFamily: T.fontUI, color: T.ink[900], lineHeight: 1.5, resize: "none" }}
             />
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 6 }}>
@@ -628,9 +640,12 @@ export default function ReportPage() {
           {errors.desc && <FieldError>{errors.desc}</FieldError>}
 
           {/* ── PRIVACY ── */}
-          <div
+          <button
+            type="button"
+            role="switch"
+            aria-checked={isAnonymous}
             onClick={() => setIsAnonymous(!isAnonymous)}
-            style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", borderRadius: 12, background: T.ink[50], cursor: "pointer", marginBottom: 8, border: `1px solid ${T.ink[100]}` }}
+            style={{ all: "unset", display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", borderRadius: 12, background: T.ink[50], cursor: "pointer", marginBottom: 8, border: `1px solid ${T.ink[100]}` }}
           >
             <div style={{ width: 28, height: 28, borderRadius: 8, background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", border: `1px solid ${T.ink[200]}`, flexShrink: 0 }}>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={T.ink[700]} strokeWidth="2" strokeLinecap="round">
@@ -644,7 +659,7 @@ export default function ReportPage() {
             <div style={{ width: 36, height: 22, borderRadius: 99, background: isAnonymous ? T.blue[600] : T.ink[300], position: "relative", transition: "background 0.2s", flexShrink: 0 }}>
               <div style={{ position: "absolute", left: isAnonymous ? 16 : 2, top: 2, width: 18, height: 18, borderRadius: 99, background: "#fff", transition: "left 0.2s" }} />
             </div>
-          </div>
+          </button>
 
           {/* ── SUBMIT ERROR ── */}
           {errors.submit && (

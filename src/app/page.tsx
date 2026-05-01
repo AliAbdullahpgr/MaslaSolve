@@ -9,6 +9,7 @@ import { StatusBadge, PriorityBadge, Upvote } from "~/components/ui";
 import dynamic from "next/dynamic";
 import { useIssues } from "~/lib/api";
 import Loader from "~/components/loader";
+import { IssueImage, issuePhotoSrc } from "~/components/issue-image";
 
 type MappedIssue = {
   id: string;
@@ -36,34 +37,31 @@ export default function HomePage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [searchActive, setSearchActive] = useState(false);
+  const [userCoords, setUserCoords] = useState<[number, number] | null>(null);
   const { data: session } = useSession();
 
-  const { issues } = useIssues(
-    filter === "urgent" ? { priority: "URGENT" } : undefined
+  const { issues, loading } = useIssues(
+    filter === "urgent" ? { priority: "URGENT", limit: 150 } : { limit: 150 }
   );
 
-  const [minHold, setMinHold] = useState(() => {
-    if (typeof window === "undefined") return false;
-    const last = Number(localStorage.getItem("ms_loaded_at") ?? 0);
-    return Date.now() - last > 60_000;
-  });
+  const showLoader = loading && issues.length === 0;
+
   useEffect(() => {
-    if (!minHold) return;
-    const id = setTimeout(() => {
-      localStorage.setItem("ms_loaded_at", String(Date.now()));
-      setMinHold(false);
-    }, 3000);
-    return () => clearTimeout(id);
-  }, [minHold]);
-  const showLoader = minHold;
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(
+      (pos) => setUserCoords([pos.coords.latitude, pos.coords.longitude]),
+      () => undefined,
+      { timeout: 5000, maximumAge: 120_000 },
+    );
+  }, []);
 
   const allMapped = useMemo(() => (issues as MappedIssue[]).map((issue) => ({
     ...issue,
     status: issue.status.toLowerCase(),
     priority: issue.priority.toLowerCase(),
     category: issue.category.toLowerCase(),
-    distance: "0.5 km",
-  })), [issues]);
+    distance: formatDistance(issue, userCoords),
+  })), [issues, userCoords]);
 
   const displayedIssues = useMemo(() => {
     let list = allMapped;
@@ -116,7 +114,7 @@ export default function HomePage() {
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <div>
             <div style={{ fontFamily: MS_TOKENS.fontMono, fontSize: 10, color: MS_TOKENS.ink[500], letterSpacing: "0.14em" }}>
-              LAHORE · GULBERG III
+              {userCoords ? "LAHORE · NEAR YOU" : "LAHORE · CITYWIDE"}
             </div>
             <div style={{ fontFamily: MS_TOKENS.fontDisplay, fontSize: 22, fontWeight: 600, letterSpacing: "-0.02em", marginTop: 1 }}>
               Assalam-o-alaikum,{" "}
@@ -144,8 +142,12 @@ export default function HomePage() {
                 Dashboard
               </Link>
             )}
-            <div
+            <button
+              type="button"
+              aria-label={session ? "Sign out" : "Sign in"}
+              title={session ? "Sign out" : "Sign in"}
               style={{
+                all: "unset",
                 width: 38, height: 38, borderRadius: 99,
                 background: MS_TOKENS.ink[900], color: "#fff",
                 display: "flex", alignItems: "center", justifyContent: "center",
@@ -158,7 +160,7 @@ export default function HomePage() {
               }}
             >
               {session?.user?.name?.split(" ").map((n: string) => n[0]).join("") ?? "?"}
-            </div>
+            </button>
           </div>
         </div>
 
@@ -189,6 +191,7 @@ export default function HomePage() {
           {search && (
             <button
               onClick={() => setSearch("")}
+              aria-label="Clear search"
               style={{ all: "unset", cursor: "pointer", color: MS_TOKENS.ink[400], fontSize: 16, lineHeight: 1 }}
             >
               ×
@@ -275,6 +278,7 @@ export default function HomePage() {
                 )}
                 <Link href="/report" style={{ pointerEvents: "auto" }}>
                   <button
+                    aria-label="Report a new issue"
                     style={{
                       all: "unset", cursor: "pointer",
                       position: "absolute", right: 14, bottom: 14,
@@ -320,6 +324,7 @@ export default function HomePage() {
       {view === "list" && (
         <Link href="/report">
           <button
+            aria-label="Report a new issue"
             style={{
               all: "unset", cursor: "pointer", position: "absolute", right: 14, bottom: 14,
               height: 44, padding: "0 16px 0 13px", borderRadius: 99,
@@ -348,10 +353,10 @@ function AIBanner({ urgentCount = 0, totalCount = 0 }: { urgentCount?: number; t
         ✱
       </div>
       <div style={{ flex: 1 }}>
-        <div style={{ fontSize: 12, fontWeight: 600, color: T.ink[900] }}>{urgentCount} urgent {urgentCount === 1 ? "issue" : "issues"} within 1 km</div>
-        <div style={{ fontSize: 11, color: T.ink[500] }}>AI grouped {totalCount} reports across the city</div>
+        <div style={{ fontSize: 12, fontWeight: 600, color: T.ink[900] }}>{urgentCount} urgent open {urgentCount === 1 ? "issue" : "issues"}</div>
+        <div style={{ fontSize: 11, color: T.ink[500] }}>Tracking {totalCount} reports across the city</div>
       </div>
-      <span style={{ fontFamily: T.fontMono, fontSize: 9, padding: "3px 6px", background: T.ink[100], color: T.ink[600], borderRadius: 4, letterSpacing: "0.08em" }}>AI · 96%</span>
+      <span style={{ fontFamily: T.fontMono, fontSize: 9, padding: "3px 6px", background: T.ink[100], color: T.ink[600], borderRadius: 4, letterSpacing: "0.08em" }}>LIVE</span>
     </div>
   );
 }
@@ -362,7 +367,9 @@ function BottomSheetCard({ issue }: { issue: MappedIssue }) {
     <Link href={`/issue/${issue.id}`}>
       <div style={{ position: "absolute", left: 12, right: 12, bottom: 70, background: "#fff", borderRadius: 14, padding: 9, display: "flex", gap: 10, alignItems: "center", boxShadow: T.shadow.lg, cursor: "pointer", border: `1px solid ${T.ink[100]}` }}>
         <div style={{ width: 3, alignSelf: "stretch", borderRadius: 4, background: T.urgent }} />
-        <div style={{ width: 44, height: 44, borderRadius: 10, overflow: "hidden", flexShrink: 0, background: `url(${(String(issue.status).toLowerCase() === "resolved" && issue.resolvedPhoto) ?? issue.photo}) center/cover, ${T.ink[100]}` }} />
+        <div style={{ width: 44, height: 44, borderRadius: 10, overflow: "hidden", flexShrink: 0, position: "relative", background: T.ink[100] }}>
+          <IssueImage src={issuePhotoSrc(issue)} alt="" sizes="44px" />
+        </div>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: "flex", gap: 5, marginBottom: 2 }}>
             <PriorityBadge priority={issue.priority} size="sm" />
@@ -388,7 +395,9 @@ function IssueCard({ issue, rank }: { issue: MappedIssue; rank: number }) {
       <div style={{ background: "#fff", borderRadius: 18, marginBottom: 12, border: `1px solid ${T.ink[100]}`, overflow: "hidden", boxShadow: T.shadow.sm, cursor: "pointer" }}>
         <div style={{ display: "flex", gap: 12, padding: 12 }}>
           <div style={{ position: "relative", width: 84, height: 84, flexShrink: 0 }}>
-            <div style={{ width: "100%", height: "100%", borderRadius: 12, background: `url(${(String(issue.status).toLowerCase() === "resolved" && issue.resolvedPhoto) ?? issue.photo}) center/cover, ${T.ink[100]}` }} />
+            <div style={{ width: "100%", height: "100%", borderRadius: 12, overflow: "hidden", position: "relative", background: T.ink[100] }}>
+              <IssueImage src={issuePhotoSrc(issue)} alt="" sizes="84px" />
+            </div>
             <div style={{ position: "absolute", top: 6, left: 6, width: 22, height: 22, borderRadius: 6, background: "rgba(11,26,36,0.78)", color: "#fff", fontFamily: T.fontMono, fontSize: 10, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center" }}>
               #{rank}
             </div>
@@ -418,4 +427,26 @@ function IssueCard({ issue, rank }: { issue: MappedIssue; rank: number }) {
       </div>
     </Link>
   );
+}
+
+function formatDistance(
+  issue: { lat: number | null; lng: number | null; area?: string | null },
+  userCoords: [number, number] | null,
+) {
+  if (!userCoords || issue.lat == null || issue.lng == null) return issue.area ?? "Lahore";
+  const [lat1, lng1] = userCoords;
+  const km = haversineKm(lat1, lng1, issue.lat, issue.lng);
+  if (km < 1) return `${Math.max(20, Math.round((km * 1000) / 10) * 10)} m`;
+  return `${km.toFixed(km < 10 ? 1 : 0)} km`;
+}
+
+function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number) {
+  const toRad = (value: number) => (value * Math.PI) / 180;
+  const radius = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return radius * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }

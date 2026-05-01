@@ -44,11 +44,26 @@ export default function LeafletMap({
   const mapRef = useRef<any>(null);
   const pinMarkerRef = useRef<any>(null);
   const markerRefs = useRef<Map<string, any>>(new Map());
+  const initialOptionsRef = useRef({ center, zoom, interactive });
+  const initialPinRef = useRef({ pinLat, pinLng, pinColor });
+  const markersRef = useRef(markers);
+  const onMapClickRef = useRef(onMapClick);
+  const centerLat = center[0];
+  const centerLng = center[1];
+
+  useEffect(() => {
+    markersRef.current = markers;
+  }, [markers]);
+
+  useEffect(() => {
+    onMapClickRef.current = onMapClick;
+  }, [onMapClick]);
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
 
     let cancelled = false;
+    const refs = markerRefs.current;
 
     const initMap = async () => {
       const mod = await import("leaflet");
@@ -71,14 +86,15 @@ export default function LeafletMap({
         shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
       });
 
+      const initial = initialOptionsRef.current;
       const map = L.map(containerRef.current, {
-        center,
-        zoom,
-        zoomControl: interactive,
-        dragging: interactive,
-        scrollWheelZoom: interactive,
-        doubleClickZoom: interactive,
-        touchZoom: interactive,
+        center: initial.center,
+        zoom: initial.zoom,
+        zoomControl: initial.interactive,
+        dragging: initial.interactive,
+        scrollWheelZoom: initial.interactive,
+        doubleClickZoom: initial.interactive,
+        touchZoom: initial.interactive,
         attributionControl: false,
       });
 
@@ -89,9 +105,9 @@ export default function LeafletMap({
 
       L.control.attribution({ position: "bottomright", prefix: false }).addTo(map);
 
-      if (onMapClick) {
+      if (onMapClickRef.current) {
         map.on("click", (e: any) => {
-          onMapClick(e.latlng.lat, e.latlng.lng);
+          onMapClickRef.current?.(e.latlng.lat, e.latlng.lng);
         });
       }
 
@@ -121,19 +137,20 @@ export default function LeafletMap({
       mapRef.current._clusterGroup = markerLayer;
 
       // Add initial pin marker if provided
-      if (pinLat != null && pinLng != null) {
-        const icon = makePinIcon(L, pinColor);
-        pinMarkerRef.current = L.marker([pinLat, pinLng], { icon, draggable: !!onMapClick }).addTo(map);
-        if (onMapClick) {
+      const initialPin = initialPinRef.current;
+      if (initialPin.pinLat != null && initialPin.pinLng != null) {
+        const icon = makePinIcon(L, initialPin.pinColor);
+        pinMarkerRef.current = L.marker([initialPin.pinLat, initialPin.pinLng], { icon, draggable: !!onMapClickRef.current }).addTo(map);
+        if (onMapClickRef.current) {
           pinMarkerRef.current.on("dragend", (e: any) => {
             const pos = e.target.getLatLng();
-            onMapClick(pos.lat, pos.lng);
+            onMapClickRef.current?.(pos.lat, pos.lng);
           });
         }
       }
 
       // Add issue markers to cluster group
-      markers.forEach((m) => addIssueMarker(L, markerLayer, m, markerRefs));
+      markersRef.current.forEach((m) => addIssueMarker(L, markerLayer, m, markerRefs));
     };
 
     initMap().catch((error) => {
@@ -146,10 +163,16 @@ export default function LeafletMap({
         mapRef.current.remove();
         mapRef.current = null;
         pinMarkerRef.current = null;
-        markerRefs.current.clear();
+        refs.clear();
       }
     };
   }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    map.setView([centerLat, centerLng], zoom, { animate: false });
+  }, [centerLat, centerLng, zoom]);
 
   // Update pin marker when lat/lng changes
   useEffect(() => {
@@ -162,17 +185,17 @@ export default function LeafletMap({
         pinMarkerRef.current.setLatLng([pinLat, pinLng]);
       } else {
         const icon = makePinIcon(L, pinColor);
-        pinMarkerRef.current = L.marker([pinLat, pinLng], { icon, draggable: !!onMapClick }).addTo(map);
-        if (onMapClick) {
+        pinMarkerRef.current = L.marker([pinLat, pinLng], { icon, draggable: !!onMapClickRef.current }).addTo(map);
+        if (onMapClickRef.current) {
           pinMarkerRef.current.on("dragend", (e: any) => {
             const pos = e.target.getLatLng();
-            onMapClick(pos.lat, pos.lng);
+            onMapClickRef.current?.(pos.lat, pos.lng);
           });
         }
       }
       map.panTo([pinLat, pinLng]);
     });
-  }, [pinLat, pinLng]);
+  }, [pinLat, pinLng, pinColor]);
 
   // Sync issue markers
   useEffect(() => {
@@ -252,8 +275,8 @@ function addIssueMarker(L: any, map: any, m: IssueMarker, refs: React.MutableRef
 
   const popupHtml = `
     <div style="padding:10px 12px;min-width:160px;font-family:system-ui,sans-serif;">
-      <div style="font-size:10px;font-family:monospace;color:#888;letter-spacing:0.08em;margin-bottom:4px;">${m.status.replace("_", " ")} · ${m.priority}</div>
-      <div style="font-size:13px;font-weight:600;color:#0b1a24;line-height:1.3;">${m.title}</div>
+      <div style="font-size:10px;font-family:monospace;color:#888;letter-spacing:0.08em;margin-bottom:4px;">${escapeHtml(m.status.replace("_", " "))} · ${escapeHtml(m.priority)}</div>
+      <div style="font-size:13px;font-weight:600;color:#0b1a24;line-height:1.3;">${escapeHtml(m.title)}</div>
     </div>`;
   marker.bindPopup(popupHtml, { className: "ms-popup", offset: [0, -4] });
 
@@ -267,4 +290,13 @@ function addIssueMarker(L: any, map: any, m: IssueMarker, refs: React.MutableRef
   }
 
   refs.current.set(m.id, marker);
+}
+
+function escapeHtml(value: string) {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
 }

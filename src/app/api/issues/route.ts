@@ -2,6 +2,17 @@ import { NextResponse } from "next/server";
 import { db } from "~/server/db";
 import { z } from "zod";
 import { embedIssueText } from "~/lib/gemini";
+import { auth } from "~/server/auth";
+import { issueListSelect } from "~/server/issue-selects";
+import { type Prisma } from "../../../../generated/prisma";
+
+const statuses = ["REPORTED", "IN_PROGRESS", "RESOLVED", "REJECTED"] as const;
+const categories = ["POTHOLE", "GARBAGE", "TRAFFIC", "STREETLIGHT", "SEWAGE", "WATER", "OTHER"] as const;
+const priorities = ["URGENT", "HIGH", "MEDIUM", "LOW"] as const;
+
+function includes<const T extends readonly string[]>(values: T, value: string | null): value is T[number] {
+  return !!value && values.includes(value);
+}
 
 const createIssueSchema = z.object({
   title: z.string().min(1),
@@ -22,30 +33,44 @@ export async function GET(request: Request) {
   const category = searchParams.get("category");
   const area = searchParams.get("area");
   const priority = searchParams.get("priority");
+  const q = searchParams.get("q")?.trim();
+  const limit = Math.min(
+    Math.max(Number(searchParams.get("limit") ?? 100) || 100, 1),
+    300,
+  );
+  const skip = Math.max(Number(searchParams.get("skip") ?? 0) || 0, 0);
 
-  /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment */
-  const whereFilter: any = {
-    ...(status && { status }),
-    ...(category && { category }),
-    ...(area && { area }),
-    ...(priority && { priority }),
-  };
+  const whereFilter: Prisma.IssueWhereInput = {};
+  if (includes(statuses, status)) whereFilter.status = status;
+  if (includes(categories, category)) whereFilter.category = category;
+  if (area) whereFilter.area = area;
+  if (includes(priorities, priority)) whereFilter.priority = priority;
+  if (q) {
+    whereFilter.OR = [
+      { title: { contains: q, mode: "insensitive" } },
+      { location: { contains: q, mode: "insensitive" } },
+      { area: { contains: q, mode: "insensitive" } },
+      { id: { contains: q, mode: "insensitive" } },
+    ];
+  }
   const rawIssues = await db.issue.findMany({
     where: whereFilter,
     orderBy: { createdAt: "desc" },
-    include: {
-      reporter: { select: { id: true, name: true, image: true } },
-      timeline: { orderBy: { timestamp: "asc" } },
-      _count: { select: { comments: true, votes: true } },
-    },
+    skip,
+    take: limit,
+    select: issueListSelect,
   });
-  /* eslint-enable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment */
 
   return NextResponse.json(rawIssues);
 }
 
 export async function POST(request: Request) {
   try {
+    const session = await auth();
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const body: unknown = await request.json();
     const parsed = createIssueSchema.parse(body);
 
@@ -58,6 +83,7 @@ export async function POST(request: Request) {
         ...parsed,
         description,
         embedding,
+        reporterId: session.user.id,
         status: "REPORTED",
         timeline: {
           create: [

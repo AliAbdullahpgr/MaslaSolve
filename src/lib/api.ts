@@ -2,25 +2,41 @@ import { useState, useEffect } from "react";
 
 export type Issue = Record<string, unknown>;
 
-export function useIssues(filters?: { status?: string; category?: string; area?: string; priority?: string }) {
+export function useIssues(filters?: {
+  status?: string;
+  category?: string;
+  area?: string;
+  priority?: string;
+  q?: string;
+  limit?: number;
+  skip?: number;
+}) {
   const [issues, setIssues] = useState<Issue[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [refreshIndex, setRefreshIndex] = useState(0);
 
   useEffect(() => {
+    const controller = new AbortController();
     const fetchIssues = async () => {
+      setLoading(true);
+      setError(null);
       try {
         const params = new URLSearchParams();
         if (filters?.status) params.append("status", filters.status);
         if (filters?.category) params.append("category", filters.category);
         if (filters?.area) params.append("area", filters.area);
         if (filters?.priority) params.append("priority", filters.priority);
+        if (filters?.q) params.append("q", filters.q);
+        if (filters?.limit) params.append("limit", String(filters.limit));
+        if (filters?.skip) params.append("skip", String(filters.skip));
 
-        const res = await fetch(`/api/issues?${params}`);
+        const res = await fetch(`/api/issues?${params}`, { signal: controller.signal });
         if (!res.ok) throw new Error("Failed to fetch issues");
         const data = (await res.json()) as Issue[];
         setIssues(data);
       } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") return;
         setError(err instanceof Error ? err.message : "Unknown error");
       } finally {
         setLoading(false);
@@ -28,9 +44,10 @@ export function useIssues(filters?: { status?: string; category?: string; area?:
     };
 
     void fetchIssues();
-  }, [filters?.status, filters?.category, filters?.area, filters?.priority]);
+    return () => controller.abort();
+  }, [filters?.status, filters?.category, filters?.area, filters?.priority, filters?.q, filters?.limit, filters?.skip, refreshIndex]);
 
-  return { issues, loading, error, refresh: () => window.location.reload() };
+  return { issues, loading, error, refresh: () => setRefreshIndex((value) => value + 1) };
 }
 
 export function useIssue(id: string) {
@@ -70,21 +87,21 @@ export async function createIssue(data: Record<string, unknown>) {
   return res.json() as Promise<Issue>;
 }
 
-export async function toggleVote(issueId: string, userId: string) {
+export async function toggleVote(issueId: string) {
   const res = await fetch(`/api/issues/${issueId}/vote`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ userId }),
+    body: JSON.stringify({}),
   });
   if (!res.ok) throw new Error("Failed to toggle vote");
   return res.json() as Promise<Record<string, unknown>>;
 }
 
-export async function addComment(issueId: string, body: string, authorId: string) {
+export async function addComment(issueId: string, body: string, isOfficial = false) {
   const res = await fetch(`/api/issues/${issueId}/comments`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ body, authorId }),
+    body: JSON.stringify({ body, isOfficial }),
   });
   if (!res.ok) throw new Error("Failed to add comment");
   return res.json() as Promise<Record<string, unknown>>;

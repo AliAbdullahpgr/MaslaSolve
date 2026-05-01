@@ -9,6 +9,7 @@ import { MS_TOKENS } from "~/lib/tokens";
 import { MSGetCat, getIcon } from "~/lib/data";
 import { StatusBadge, PriorityBadge, SectionHead } from "~/components/ui";
 import { useIssue, toggleVote, addComment, type Issue } from "~/lib/api";
+import { IssueImage, issuePhotoSrc } from "~/components/issue-image";
 
 type IssueDetail = {
   id: string;
@@ -25,6 +26,8 @@ type IssueDetail = {
   resolvedPhoto: string | null;
   isAnonymous: boolean;
   upvotes: number;
+  views: number;
+  viewerHasVoted?: boolean;
   createdAt: string;
   updatedAt: string;
   reporter: { name: string | null } | null;
@@ -55,6 +58,7 @@ export default function DetailPage() {
     if (issue) {
       setVoteCount(issue.upvotes);
       setComments(issue.comments);
+      setVoted(!!issue.viewerHasVoted);
     }
   }, [issue]);
 
@@ -81,7 +85,7 @@ export default function DetailPage() {
   const handleVote = async () => {
     if (!session?.user?.id) { window.location.href = "/auth/signin"; return; }
     try {
-      const res = await toggleVote(id, session.user.id);
+      const res = await toggleVote(id);
       const voted = res.voted as boolean;
       setVoted(voted);
       setVoteCount((c) => voted ? c + 1 : c - 1);
@@ -95,7 +99,7 @@ export default function DetailPage() {
     setSubmittingComment(true);
     try {
       const body = replyTo ? `↩ @${replyTo.author}: ${commentText.trim()}` : commentText.trim();
-      const newComment = await addComment(id, body, session.user.id) as IssueDetail["comments"][0];
+      const newComment = await addComment(id, body) as IssueDetail["comments"][0];
       setComments((prev) => [newComment, ...prev]);
       setCommentText("");
       setReplyTo(null);
@@ -149,10 +153,11 @@ export default function DetailPage() {
   return (
     <div className="mx-auto h-[100dvh] max-w-md overflow-auto" style={{ background: T.paper, fontFamily: T.fontUI, color: T.ink[900], position: "relative" }}>
       {/* Hero image */}
-      <div style={{ position: "relative", height: 280, overflow: "hidden", background: `url(${(isResolved && issue.resolvedPhoto) ?? issue.photo}) center/cover, ${T.ink[300]}` }}>
+      <div style={{ position: "relative", height: 280, overflow: "hidden", background: T.ink[300] }}>
+        <IssueImage src={issuePhotoSrc(issue)} alt={issue.title} sizes="(max-width: 480px) 100vw, 480px" priority />
         <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(11,26,36,0.5) 0%, transparent 30%, transparent 70%, rgba(11,26,36,0.6) 100%)" }} />
         <Link href="/">
-          <button style={{ all: "unset", cursor: "pointer", position: "absolute", left: 14, top: 14, width: 38, height: 38, borderRadius: 99, background: "rgba(255,255,255,0.95)", backdropFilter: "blur(8px)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <button aria-label="Back to issues" style={{ all: "unset", cursor: "pointer", position: "absolute", left: 14, top: 14, width: 38, height: 38, borderRadius: 99, background: "rgba(255,255,255,0.95)", backdropFilter: "blur(8px)", display: "flex", alignItems: "center", justifyContent: "center" }}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={T.ink[900]} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
               <path d="M19 12H5M12 19l-7-7 7-7" />
             </svg>
@@ -164,6 +169,8 @@ export default function DetailPage() {
             style={{ width: 38, height: 38, borderRadius: 99, background: "#25D366", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", boxShadow: "0 2px 8px rgba(0,0,0,0.2)" }}
             onClick={handleWhatsApp}
             title="Share on WhatsApp"
+            role="button"
+            tabIndex={0}
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="#fff">
               <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z" />
@@ -174,6 +181,9 @@ export default function DetailPage() {
           <div
             style={{ width: 38, height: 38, borderRadius: 99, background: "rgba(255,255,255,0.95)", backdropFilter: "blur(8px)", display: "flex", alignItems: "center", justifyContent: "center", color: T.ink[900], cursor: "pointer" }}
             onClick={() => { void navigator.share?.({ title: issue.title, url: window.location.href }).catch(() => undefined); }}
+            role="button"
+            tabIndex={0}
+            title="Share"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
@@ -273,7 +283,7 @@ export default function DetailPage() {
             </div>
           </button>
           <Stat label="COMMENTS" value={String(issue._count?.comments ?? comments.length)} sub="updates" />
-          <Stat label="WATCHING" value="217" sub="neighbours" last />
+          <Stat label="VIEWS" value={String(issue.views)} sub="opens" last />
         </div>
 
         {/* Description */}
@@ -433,7 +443,8 @@ function TimelineStep({ step, last }: { step: { t: string; at: string; done: boo
 function BeforeAfter({ label, img, tone }: { label: string; img: string | null; tone: string }) {
   const T = MS_TOKENS;
   return (
-    <div style={{ position: "relative", borderRadius: 12, overflow: "hidden", aspectRatio: "1", background: `url(${img}) center/cover, ${T.ink[100]}`, border: `1px solid ${T.ink[100]}` }}>
+    <div style={{ position: "relative", borderRadius: 12, overflow: "hidden", aspectRatio: "1", background: T.ink[100], border: `1px solid ${T.ink[100]}` }}>
+      <IssueImage src={img} alt={label.toLowerCase()} sizes="220px" />
       <div style={{ position: "absolute", top: 8, left: 8, background: tone, color: "#fff", padding: "3px 7px", borderRadius: 4, fontFamily: T.fontMono, fontSize: 9, fontWeight: 700, letterSpacing: "0.08em" }}>
         {label}
       </div>

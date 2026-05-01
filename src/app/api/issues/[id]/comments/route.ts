@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { db } from "~/server/db";
 import { z } from "zod";
+import { auth } from "~/server/auth";
 
 const createCommentSchema = z.object({
   body: z.string().min(1),
-  authorId: z.string().min(1),
   isOfficial: z.boolean().optional(),
 });
 
@@ -34,11 +34,18 @@ export async function POST(
   try {
     const body: unknown = await request.json();
     const parsed = createCommentSchema.parse(body);
+    const session = await auth();
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    const isStaff = session.user.role === "ADMIN" || session.user.role === "CREW";
 
     const comment = await db.comment.create({
       data: {
-        ...parsed,
+        body: parsed.body,
+        isOfficial: isStaff ? parsed.isOfficial ?? false : false,
         issueId: id,
+        authorId: session.user.id,
       },
       include: {
         author: { select: { id: true, name: true, image: true } },

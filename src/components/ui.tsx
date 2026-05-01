@@ -5,7 +5,8 @@ import { MS_TOKENS } from "~/lib/tokens";
 import { MSStatusMeta, MSPriorityMeta, MSGetCat, getIcon } from "~/lib/data";
 
 export function StatusBadge({ status, size = "md" }: { status: string; size?: "sm" | "md" }) {
-  const m = (MSStatusMeta[status] ?? MSStatusMeta.reported)!;
+  const key = status.toLowerCase() === "in_progress" ? "progress" : status.toLowerCase();
+  const m = (MSStatusMeta[key] ?? MSStatusMeta.reported)!;
   const pad = size === "sm" ? "3px 8px" : "5px 10px";
   const fs = size === "sm" ? 10 : 11;
   return (
@@ -30,7 +31,7 @@ export function StatusBadge({ status, size = "md" }: { status: string; size?: "s
 }
 
 export function PriorityBadge({ priority, size = "md" }: { priority: string; size?: "sm" | "md" }) {
-  const m = (MSPriorityMeta[priority] ?? MSPriorityMeta.medium)!;
+  const m = (MSPriorityMeta[priority.toLowerCase()] ?? MSPriorityMeta.medium)!;
   const pad = size === "sm" ? "2px 7px" : "4px 9px";
   const fs = size === "sm" ? 10 : 11;
   return (
@@ -84,27 +85,25 @@ export function CategoryChip({ catId, size = "md" }: { catId: string; size?: "sm
 
 export function Upvote({ count, voted, onToggle, size = "md" }: { count: number; voted: boolean; onToggle?: () => void; size?: "sm" | "md" | "lg" }) {
   const big = size === "lg";
-  return (
-    <button
-      onClick={onToggle}
-      style={{
-        all: "unset",
-        cursor: "pointer",
-        display: "inline-flex",
-        flexDirection: big ? "column" : "row",
-        alignItems: "center",
-        gap: big ? 2 : 6,
-        padding: big ? "10px 14px" : "6px 10px",
-        borderRadius: big ? 14 : 10,
-        background: voted ? MS_TOKENS.blue[600] : MS_TOKENS.surface,
-        border: `1px solid ${voted ? MS_TOKENS.blue[600] : MS_TOKENS.ink[200]}`,
-        color: voted ? "#fff" : MS_TOKENS.ink[800],
-        fontFamily: MS_TOKENS.fontUI,
-        fontWeight: 600,
-        transition: "all 0.15s ease",
-        minWidth: big ? 64 : "auto",
-      }}
-    >
+  const commonStyle: React.CSSProperties = {
+    all: "unset",
+    cursor: onToggle ? "pointer" : "default",
+    display: "inline-flex",
+    flexDirection: big ? "column" : "row",
+    alignItems: "center",
+    gap: big ? 2 : 6,
+    padding: big ? "10px 14px" : "6px 10px",
+    borderRadius: big ? 14 : 10,
+    background: voted ? MS_TOKENS.blue[600] : MS_TOKENS.surface,
+    border: `1px solid ${voted ? MS_TOKENS.blue[600] : MS_TOKENS.ink[200]}`,
+    color: voted ? "#fff" : MS_TOKENS.ink[800],
+    fontFamily: MS_TOKENS.fontUI,
+    fontWeight: 600,
+    transition: "all 0.15s ease",
+    minWidth: big ? 64 : "auto",
+  };
+  const content = (
+    <>
       <svg
         width={big ? 18 : 14}
         height={big ? 18 : 14}
@@ -114,6 +113,7 @@ export function Upvote({ count, voted, onToggle, size = "md" }: { count: number;
         strokeWidth="2.2"
         strokeLinecap="round"
         strokeLinejoin="round"
+        aria-hidden="true"
       >
         <path d="M12 4l8 9h-5v7h-6v-7H4z" fill={voted ? "currentColor" : "none"} />
       </svg>
@@ -123,6 +123,21 @@ export function Upvote({ count, voted, onToggle, size = "md" }: { count: number;
           UPVOTES
         </span>
       )}
+    </>
+  );
+
+  if (!onToggle) {
+    return <span style={commonStyle}>{content}</span>;
+  }
+
+  return (
+    <button
+      onClick={onToggle}
+      aria-label={voted ? "Remove upvote" : "Upvote issue"}
+      aria-pressed={voted}
+      style={commonStyle}
+    >
+      {content}
     </button>
   );
 }

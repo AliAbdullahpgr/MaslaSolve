@@ -1,0 +1,53 @@
+import { type Prisma } from "../../generated/prisma";
+
+export const issueListSelect = {
+  id: true,
+  title: true,
+  description: true,
+  category: true,
+  status: true,
+  priority: true,
+  location: true,
+  area: true,
+  lat: true,
+  lng: true,
+  photo: true,
+  resolvedPhoto: true,
+  upvotes: true,
+  isAnonymous: true,
+  reporterId: true,
+  createdAt: true,
+  updatedAt: true,
+  reporter: { select: { id: true, name: true, image: true } },
+  _count: { select: { comments: true, votes: true } },
+} satisfies Prisma.IssueSelect;
+
+export const issueDetailSelect = {
+  id: true,
+  title: true,
+  description: true,
+  category: true,
+  status: true,
+  priority: true,
+  location: true,
+  area: true,
+  lat: true,
+  lng: true,
+  photo: true,
+  resolvedPhoto: true,
+  isAnonymous: true,
+  upvotes: true,
+  views: true,
+  reporterId: true,
+  createdAt: true,
+  updatedAt: true,
+  reporter: { select: { id: true, name: true, image: true } },
+  timeline: { orderBy: { timestamp: "asc" } },
+  comments: {
+    orderBy: { createdAt: "desc" },
+    include: {
+      author: { select: { id: true, name: true, image: true } },
+    },
+  },
+  _count: { select: { comments: true, votes: true } },
+} satisfies Prisma.IssueSelect;

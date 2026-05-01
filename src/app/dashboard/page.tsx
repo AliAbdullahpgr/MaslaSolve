@@ -1,15 +1,17 @@
-"use client";
+﻿"use client";
 
 import React, { useState, useMemo } from "react";
 import Link from "next/link";
+import { useSession } from "next-auth/react";
 import { MS_TOKENS } from "~/lib/tokens";
 import { MSGetCat, getIcon } from "~/lib/data";
 import { StatusBadge, PriorityBadge } from "~/components/ui";
 import dynamic from "next/dynamic";
+import { IssueImage, issuePhotoSrc } from "~/components/issue-image";
 
 const LeafletMap = dynamic(() => import("~/components/leaflet-map"), { ssr: false, loading: () => <div style={{ width: "100%", height: "100%", background: "#e8e0d0" }} /> });
 const TriageTrace = dynamic(() => import("~/components/triage-trace"), { ssr: false });
-import { useIssues } from "~/lib/api";
+import { addComment, useIssues } from "~/lib/api";
 
 type DashIssue = {
   id: string;
@@ -51,7 +53,8 @@ async function patchIssue(id: string, data: Record<string, string>) {
 
 export default function DashboardPage() {
   const T = MS_TOKENS;
-  const { issues, loading } = useIssues();
+  const { data: session, status: sessionStatus } = useSession();
+  const { issues, loading } = useIssues({ limit: 250 });
 
   const [search, setSearch] = useState("");
   const [areaFilter, setAreaFilter] = useState("All Lahore");
@@ -111,6 +114,39 @@ export default function DashboardPage() {
     }
   };
 
+  const doOfficialNote = async (id: string, body: string) => {
+    setActionLoading(true);
+    try {
+      await addComment(id, body, true);
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  if (sessionStatus === "loading") {
+    return (
+      <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", background: T.ink[50], fontFamily: T.fontUI, color: T.ink[500] }}>
+        Loading dashboard...
+      </div>
+    );
+  }
+
+  if (!session?.user || !["ADMIN", "CREW"].includes(session.user.role)) {
+    return (
+      <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", background: T.paper, fontFamily: T.fontUI, color: T.ink[900], padding: 24 }}>
+        <div style={{ width: "100%", maxWidth: 380, background: "#fff", border: `1px solid ${T.ink[100]}`, borderRadius: 16, padding: 24, boxShadow: T.shadow.md }}>
+          <div style={{ fontFamily: T.fontDisplay, fontSize: 22, fontWeight: 700 }}>Admin access required</div>
+          <p style={{ margin: "8px 0 18px", color: T.ink[500], fontSize: 14, lineHeight: 1.5 }}>
+            This workspace is for city operations staff. Sign in with an admin or crew account to continue.
+          </p>
+          <Link href="/auth/signin" style={{ display: "inline-flex", textDecoration: "none", background: T.ink[900], color: "#fff", borderRadius: 10, padding: "10px 14px", fontSize: 13, fontWeight: 700 }}>
+            Sign in
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div style={{ width: "100%", height: "100vh", overflow: "hidden", background: T.ink[50], fontFamily: T.fontUI, color: T.ink[900], display: isMobile ? "flex" : "grid", flexDirection: isMobile ? "column" : undefined, gridTemplateColumns: isMobile ? undefined : "220px 1fr", position: "relative" }}>
       {/* Mobile top bar */}
@@ -124,7 +160,7 @@ export default function DashboardPage() {
           <div style={{ width: 28, height: 28, borderRadius: 7, background: `linear-gradient(135deg, ${T.blue[500]}, #6E48F0)`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: T.fontDisplay, fontWeight: 700, fontSize: 13 }}>M</div>
           <div style={{ flex: 1 }}>
             <div style={{ fontFamily: T.fontDisplay, fontSize: 14, fontWeight: 600 }}>MaslaSolve</div>
-            <div style={{ fontFamily: T.fontMono, fontSize: 8, opacity: 0.55, letterSpacing: "0.1em" }}>LDA · ADMIN</div>
+            <div style={{ fontFamily: T.fontMono, fontSize: 8, opacity: 0.55, letterSpacing: "0.1em" }}>LDA Â· ADMIN</div>
           </div>
         </div>
       )}
@@ -148,15 +184,15 @@ export default function DashboardPage() {
           <div style={{ width: 32, height: 32, borderRadius: 8, background: `linear-gradient(135deg, ${T.blue[500]}, #6E48F0)`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: T.fontDisplay, fontWeight: 700 }}>M</div>
           <div>
             <div style={{ fontFamily: T.fontDisplay, fontSize: 15, fontWeight: 600 }}>MaslaSolve</div>
-            <div style={{ fontFamily: T.fontMono, fontSize: 9, opacity: 0.55, letterSpacing: "0.1em" }}>LDA · ADMIN</div>
+            <div style={{ fontFamily: T.fontMono, fontSize: 9, opacity: 0.55, letterSpacing: "0.1em" }}>LDA Â· ADMIN</div>
           </div>
         </div>
         <div style={{ fontFamily: T.fontMono, fontSize: 9, opacity: 0.45, letterSpacing: "0.14em", padding: "8px 8px 4px" }}>OPERATIONS</div>
         {([
-          { l: "Inbox", n: openCount, k: "inbox", i: "◆" },
-          { l: "Map view", k: "map", i: "⌘" },
-          { l: "Analytics", k: "analytics", i: "▤" },
-          { l: "Crews", k: "crews", i: "⊞" },
+          { l: "Inbox", n: openCount, k: "inbox", i: "â—†" },
+          { l: "Map view", k: "map", i: "âŒ˜" },
+          { l: "Analytics", k: "analytics", i: "â–¤" },
+          { l: "Crews", k: "crews", i: "âŠž" },
         ] as const).map((item) => {
           const active = activeTab === item.k;
           return (
@@ -188,126 +224,20 @@ export default function DashboardPage() {
             <span style={{ fontFamily: T.fontDisplay, fontSize: 22, fontWeight: 700 }}>
               {localIssues.length > 0 ? Math.round((resolvedCount / localIssues.length) * 100) : 0}%
             </span>
-            <span style={{ color: T.resolved, fontSize: 11 }}>↑ resolved</span>
+            <span style={{ color: T.resolved, fontSize: 11 }}>â†‘ resolved</span>
           </div>
         </div>
       </aside>
 
       {/* Main */}
       {activeTab !== "inbox" ? (
-        <main style={{
-          background: "#fff",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          position: "relative",
-          overflow: "hidden",
-        }}>
-          <svg style={{ position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0.5 }}>
-            <defs>
-              <pattern id="csDotGrid" width="22" height="22" patternUnits="userSpaceOnUse">
-                <circle cx="1" cy="1" r="1" fill={T.ink[200]} />
-              </pattern>
-            </defs>
-            <rect width="100%" height="100%" fill="url(#csDotGrid)" />
-          </svg>
-
-          <div style={{
-            position: "relative",
-            zIndex: 1,
-            textAlign: "center",
-            maxWidth: 480,
-            padding: "0 24px",
-          }}>
-            <div style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 8,
-              padding: "6px 12px",
-              borderRadius: 99,
-              background: T.blue[50],
-              border: `1px solid ${T.blue[100]}`,
-              color: T.blue[700],
-              fontFamily: T.fontMono,
-              fontSize: 10,
-              letterSpacing: "0.18em",
-              marginBottom: 24,
-            }}>
-              <span style={{
-                width: 6,
-                height: 6,
-                borderRadius: 99,
-                background: T.blue[600],
-                boxShadow: `0 0 0 4px ${T.blue[100]}`,
-                animation: "csPulse 1.6s ease-in-out infinite",
-              }} />
-              IN DEVELOPMENT
-            </div>
-
-            <h1 style={{
-              margin: 0,
-              fontFamily: T.fontDisplay,
-              fontSize: 56,
-              fontWeight: 700,
-              letterSpacing: "-0.04em",
-              lineHeight: 1,
-              color: T.ink[900],
-            }}>
-              Coming <span style={{ color: T.blue[600], fontStyle: "italic" }}>soon</span>
-            </h1>
-
-            <p style={{
-              marginTop: 16,
-              fontSize: 15,
-              lineHeight: 1.55,
-              color: T.ink[500],
-            }}>
-              {activeTab === "map" && "A live operational map view of every open issue across Lahore — with crew positions, route overlays, and SLA timers."}
-              {activeTab === "analytics" && "Deeper analytics — resolution time trends, area performance breakdowns, category drill-downs, and exportable reports."}
-              {activeTab === "crews" && "Crew management — assign teams, track active dispatches, log on-site reports, and balance load across districts."}
-            </p>
-
-            <div style={{
-              display: "flex",
-              gap: 8,
-              justifyContent: "center",
-              marginTop: 28,
-            }}>
-              {[0, 1, 2].map(i => (
-                <div key={i} style={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: 99,
-                  background: T.ink[200],
-                  animation: `csDot 1.4s ease-in-out ${i * 0.2}s infinite`,
-                }} />
-              ))}
-            </div>
-
-            <button
-              onClick={() => setActiveTab("inbox")}
-              style={{
-                all: "unset",
-                cursor: "pointer",
-                marginTop: 32,
-                padding: "10px 18px",
-                borderRadius: 10,
-                background: T.ink[900],
-                color: "#fff",
-                fontSize: 13,
-                fontWeight: 600,
-                letterSpacing: "-0.01em",
-              }}
-            >
-              ← Back to Inbox
-            </button>
-          </div>
-
-          <style>{`
-            @keyframes csPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
-            @keyframes csDot { 0%, 100% { transform: scale(1); opacity: 0.4; } 50% { transform: scale(1.5); opacity: 1; background: ${T.blue[600]}; } }
-          `}</style>
-        </main>
+        activeTab === "map" ? (
+          <OperationsMap issues={displayedIssues} selectedId={selectedId} onSelect={setSelectedId} isMobile={isMobile} />
+        ) : activeTab === "analytics" ? (
+          <AnalyticsView issues={localIssues} isMobile={isMobile} />
+        ) : (
+          <CrewsView issues={localIssues} isMobile={isMobile} />
+        )
       ) : (
       <main style={{ overflow: "auto", padding: isMobile ? "16px 14px 24px" : `20px ${selectedIssue ? 356 : 28}px 32px 28px`, transition: "padding 0.2s" }}>
         {/* Top bar */}
@@ -315,7 +245,7 @@ export default function DashboardPage() {
           <div>
             <div style={{ fontFamily: T.fontMono, fontSize: 10, color: T.ink[500], letterSpacing: "0.14em" }}>OPERATIONS / INBOX</div>
             <h1 style={{ margin: "2px 0 0", fontFamily: T.fontDisplay, fontSize: isMobile ? 22 : 28, fontWeight: 600, letterSpacing: "-0.02em" }}>
-              Issues across Lahore <span style={{ color: T.ink[400], fontWeight: 400 }}>· today</span>
+              Issues across Lahore <span style={{ color: T.ink[400], fontWeight: 400 }}>Â· today</span>
             </h1>
           </div>
           <div style={{ display: "flex", gap: 10, alignItems: "center", width: isMobile ? "100%" : "auto" }}>
@@ -326,10 +256,10 @@ export default function DashboardPage() {
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search MS-ID, area…"
+                placeholder="Search MS-ID, areaâ€¦"
                 style={{ all: "unset", flex: 1, fontSize: 13 }}
               />
-              {search && <span onClick={() => setSearch("")} style={{ cursor: "pointer", color: T.ink[400] }}>×</span>}
+              {search && <span onClick={() => setSearch("")} style={{ cursor: "pointer", color: T.ink[400] }}>Ã—</span>}
             </div>
             <Link href="/report">
               <button style={{ all: "unset", cursor: "pointer", padding: "8px 14px", borderRadius: 10, background: T.ink[900], color: "#fff", fontSize: 13, fontWeight: 600 }}>
@@ -383,7 +313,7 @@ export default function DashboardPage() {
             )}
             <div style={{ maxHeight: 420, overflow: "auto" }}>
               {loading ? (
-                <div style={{ padding: 24, textAlign: "center", color: T.ink[400], fontSize: 13 }}>Loading…</div>
+                <div style={{ padding: 24, textAlign: "center", color: T.ink[400], fontSize: 13 }}>Loadingâ€¦</div>
               ) : displayedIssues.length === 0 ? (
                 <div style={{ padding: 24, textAlign: "center", color: T.ink[400], fontSize: 13 }}>No issues match filters</div>
               ) : (
@@ -486,11 +416,192 @@ export default function DashboardPage() {
           loading={actionLoading}
           onClose={() => setSelectedId(null)}
           onAction={(status) => doAction(selectedIssue.id, { status })}
+          onNote={(body) => doOfficialNote(selectedIssue.id, body)}
           isMobile={isMobile}
         />
       )}
     </div>
   );
+}
+
+function OperationsMap({ issues, selectedId, onSelect, isMobile }: { issues: DashIssue[]; selectedId: string | null; onSelect: (id: string) => void; isMobile: boolean }) {
+  const T = MS_TOKENS;
+  const openIssues = issues.filter((i) => i.status !== "RESOLVED");
+  const urgentIssues = openIssues.filter((i) => i.priority === "URGENT");
+
+  return (
+    <main style={{ overflow: "hidden", background: "#fff", display: "grid", gridTemplateRows: "auto 1fr", minHeight: 0 }}>
+      <div style={{ padding: isMobile ? "14px" : "18px 22px", borderBottom: `1px solid ${T.ink[100]}`, display: "flex", alignItems: "center", gap: 16, justifyContent: "space-between", flexWrap: "wrap" }}>
+        <div>
+          <div style={{ fontFamily: T.fontMono, fontSize: 10, color: T.ink[500], letterSpacing: "0.14em" }}>OPERATIONS / LIVE MAP</div>
+          <h1 style={{ margin: "2px 0 0", fontFamily: T.fontDisplay, fontSize: isMobile ? 22 : 28, fontWeight: 650, letterSpacing: "-0.02em" }}>Open issue coverage</h1>
+        </div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <MapStat label="Open" value={openIssues.length} tone={T.ink[900]} />
+          <MapStat label="Urgent" value={urgentIssues.length} tone={T.urgent} />
+        </div>
+      </div>
+      <div style={{ position: "relative", minHeight: 0 }}>
+        <LeafletMap
+          center={[31.5204, 74.3587]}
+          zoom={12}
+          markers={issues
+            .filter((i) => i.lat != null && i.lng != null)
+            .map((i) => ({
+              id: i.id,
+              lat: i.lat!,
+              lng: i.lng!,
+              color: i.status === "RESOLVED" ? T.resolved : i.priority === "URGENT" ? T.urgent : i.status === "IN_PROGRESS" ? T.progress : MSGetCat(i.categoryLower ?? i.category.toLowerCase()).hue,
+              title: i.title,
+              status: i.status.toLowerCase(),
+              priority: i.priority.toLowerCase(),
+              selected: selectedId === i.id,
+              onClick: () => onSelect(i.id),
+            }))}
+          style={{ position: "absolute", inset: 0 }}
+        />
+        <div style={{ position: "absolute", right: 16, top: 16, width: isMobile ? "calc(100% - 32px)" : 340, maxHeight: "calc(100% - 32px)", overflow: "auto", background: "rgba(255,255,255,0.94)", backdropFilter: "blur(10px)", border: `1px solid ${T.ink[100]}`, borderRadius: 14, boxShadow: T.shadow.md, padding: 12, zIndex: 500 }}>
+          <div style={{ fontFamily: T.fontMono, fontSize: 9, color: T.ink[500], letterSpacing: "0.12em", marginBottom: 8 }}>NEXT DISPATCH QUEUE</div>
+          {openIssues.slice(0, 8).map((issue) => (
+            <button
+              key={issue.id}
+              onClick={() => onSelect(issue.id)}
+              style={{ all: "unset", cursor: "pointer", display: "grid", gridTemplateColumns: "1fr auto", gap: 8, width: "100%", boxSizing: "border-box", padding: "9px 8px", borderRadius: 10, background: selectedId === issue.id ? T.blue[50] : "transparent", border: `1px solid ${selectedId === issue.id ? T.blue[100] : "transparent"}`, marginBottom: 4 }}
+            >
+              <span style={{ minWidth: 0 }}>
+                <span style={{ display: "block", fontSize: 12, fontWeight: 700, color: T.ink[900], overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{issue.title}</span>
+                <span style={{ display: "block", fontSize: 11, color: T.ink[500], marginTop: 2 }}>{issue.area} Â· {departmentFor(issue.category).lead}</span>
+              </span>
+              <PriorityBadge priority={issue.priority.toLowerCase()} size="sm" />
+            </button>
+          ))}
+        </div>
+      </div>
+    </main>
+  );
+}
+
+function AnalyticsView({ issues, isMobile }: { issues: DashIssue[]; isMobile: boolean }) {
+  const T = MS_TOKENS;
+  const open = issues.filter((i) => i.status === "REPORTED").length;
+  const inProgress = issues.filter((i) => i.status === "IN_PROGRESS").length;
+  const resolved = issues.filter((i) => i.status === "RESOLVED").length;
+  const resolutionRate = issues.length ? Math.round((resolved / issues.length) * 100) : 0;
+  const areas = [...new Set(issues.map((i) => i.area).filter(Boolean))];
+  const categories = ["POTHOLE", "GARBAGE", "TRAFFIC", "STREETLIGHT", "SEWAGE", "WATER", "OTHER"];
+
+  return (
+    <main style={{ overflow: "auto", padding: isMobile ? "16px 14px 24px" : "22px 28px 32px", background: T.ink[50] }}>
+      <div style={{ marginBottom: 18 }}>
+        <div style={{ fontFamily: T.fontMono, fontSize: 10, color: T.ink[500], letterSpacing: "0.14em" }}>OPERATIONS / ANALYTICS</div>
+        <h1 style={{ margin: "2px 0 0", fontFamily: T.fontDisplay, fontSize: isMobile ? 22 : 28, fontWeight: 650, letterSpacing: "-0.02em" }}>City performance snapshot</h1>
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(2, 1fr)" : "repeat(4, 1fr)", gap: 10, marginBottom: 16 }}>
+        <KPI label="Open" value={String(open)} delta="reported" accent={T.urgent} />
+        <KPI label="In progress" value={String(inProgress)} delta="active" accent={T.progress} />
+        <KPI label="Resolved" value={String(resolved)} delta={`${resolutionRate}% rate`} deltaPos accent={T.resolved} />
+        <KPI label="Total" value={String(issues.length)} delta="loaded" accent={T.blue[600]} />
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: 16 }}>
+        <Card eyebrow="Areas" title="Workload by area">
+          {areas.map((area) => {
+            const count = issues.filter((i) => i.area === area).length;
+            const max = Math.max(1, ...areas.map((a) => issues.filter((i) => i.area === a).length));
+            return <BarRow key={area} label={area} value={count} max={max} color={T.blue[600]} />;
+          })}
+        </Card>
+        <Card eyebrow="Categories" title="Incident mix">
+          {categories.map((category) => {
+            const count = issues.filter((i) => i.category === category).length;
+            if (!count) return null;
+            return <BarRow key={category} label={departmentFor(category).label} value={count} max={Math.max(1, issues.length)} color={MSGetCat(category.toLowerCase()).hue} />;
+          })}
+        </Card>
+      </div>
+    </main>
+  );
+}
+
+function CrewsView({ issues, isMobile }: { issues: DashIssue[]; isMobile: boolean }) {
+  const T = MS_TOKENS;
+  const categories = ["POTHOLE", "GARBAGE", "TRAFFIC", "STREETLIGHT", "SEWAGE", "WATER", "OTHER"];
+
+  return (
+    <main style={{ overflow: "auto", padding: isMobile ? "16px 14px 24px" : "22px 28px 32px", background: T.ink[50] }}>
+      <div style={{ marginBottom: 18 }}>
+        <div style={{ fontFamily: T.fontMono, fontSize: 10, color: T.ink[500], letterSpacing: "0.14em" }}>OPERATIONS / CREWS</div>
+        <h1 style={{ margin: "2px 0 0", fontFamily: T.fontDisplay, fontSize: isMobile ? 22 : 28, fontWeight: 650, letterSpacing: "-0.02em" }}>Crew workload lanes</h1>
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(3, minmax(0, 1fr))", gap: 14 }}>
+        {categories.map((category) => {
+          const dept = departmentFor(category);
+          const queue = issues
+            .filter((i) => i.category === category && i.status !== "RESOLVED")
+            .sort((a, b) => priorityScore(b.priority) - priorityScore(a.priority));
+          return (
+            <div key={category} style={{ background: "#fff", border: `1px solid ${T.ink[200]}`, borderRadius: 14, padding: 14, minHeight: 160 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
+                <div style={{ width: 10, height: 10, borderRadius: 3, background: MSGetCat(category.toLowerCase()).hue }} />
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: 14 }}>{dept.lead}</div>
+                  <div style={{ fontSize: 11, color: T.ink[500] }}>{dept.name}</div>
+                </div>
+                <span style={{ marginLeft: "auto", fontFamily: T.fontMono, fontSize: 12, fontWeight: 800, color: queue.length ? T.urgent : T.resolved }}>{queue.length}</span>
+              </div>
+              {queue.length ? queue.slice(0, 3).map((issue) => (
+                <Link key={issue.id} href={`/issue/${issue.id}`} style={{ display: "block", textDecoration: "none", color: "inherit", padding: "8px 0", borderTop: `1px solid ${T.ink[100]}` }}>
+                  <div style={{ fontSize: 12, fontWeight: 650, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{issue.title}</div>
+                  <div style={{ fontSize: 11, color: T.ink[500], marginTop: 2 }}>{issue.area} Â· {issue.priority.toLowerCase()}</div>
+                </Link>
+              )) : (
+                <div style={{ borderTop: `1px solid ${T.ink[100]}`, paddingTop: 12, color: T.ink[500], fontSize: 12 }}>No open work in this lane.</div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </main>
+  );
+}
+
+function MapStat({ label, value, tone }: { label: string; value: number; tone: string }) {
+  return (
+    <div style={{ minWidth: 82, background: "#fff", border: `1px solid ${MS_TOKENS.ink[200]}`, borderRadius: 10, padding: "7px 10px" }}>
+      <div style={{ fontFamily: MS_TOKENS.fontMono, fontSize: 9, color: MS_TOKENS.ink[500], letterSpacing: "0.1em" }}>{label.toUpperCase()}</div>
+      <div style={{ fontFamily: MS_TOKENS.fontDisplay, fontSize: 20, fontWeight: 800, color: tone }}>{value}</div>
+    </div>
+  );
+}
+
+function BarRow({ label, value, max, color }: { label: string; value: number; max: number; color: string }) {
+  return (
+    <div style={{ marginBottom: 9 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginBottom: 4 }}>
+        <span style={{ color: MS_TOKENS.ink[800] }}>{label}</span>
+        <span style={{ fontFamily: MS_TOKENS.fontMono, color: MS_TOKENS.ink[500] }}>{value}</span>
+      </div>
+      <div style={{ height: 7, borderRadius: 99, background: MS_TOKENS.ink[100], overflow: "hidden" }}>
+        <div style={{ height: "100%", width: `${(value / Math.max(max, 1)) * 100}%`, background: color }} />
+      </div>
+    </div>
+  );
+}
+
+function departmentFor(category: string) {
+  const map: Record<string, { label: string; name: string; lead: string }> = {
+    POTHOLE: { label: "Potholes", name: "Lahore Roads & PHA", lead: "Roads Maintenance" },
+    GARBAGE: { label: "Garbage", name: "Lahore Waste Management Co.", lead: "Sanitation Crew" },
+    TRAFFIC: { label: "Traffic", name: "Lahore Traffic Police", lead: "Signal Engineering" },
+    STREETLIGHT: { label: "Streetlights", name: "WAPDA / LDA", lead: "Electrical Maintenance" },
+    SEWAGE: { label: "Sewage", name: "WASA Lahore", lead: "Drainage Crew" },
+    WATER: { label: "Water", name: "WASA Lahore", lead: "Water Supply" },
+    OTHER: { label: "Other", name: "City Operations Center", lead: "Triage Desk" },
+  };
+  return map[category] ?? map.OTHER!;
+}
+
+function priorityScore(priority: string) {
+  return { URGENT: 4, HIGH: 3, MEDIUM: 2, LOW: 1 }[priority] ?? 0;
 }
 
 function KPI({ label, value, delta, deltaPos, accent }: { label: string; value: string; delta: string; deltaPos?: boolean; accent: string }) {
@@ -527,9 +638,9 @@ function DashRow({ issue, selected, onClick, isMobile }: { issue: DashIssue; sel
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 13, fontWeight: 600, color: T.ink[900], overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{issue.title}</div>
-            <div style={{ fontFamily: T.fontMono, fontSize: 9, color: T.ink[500], marginTop: 1 }}>…{issue.id.slice(-4)} · {issue.area}</div>
+            <div style={{ fontFamily: T.fontMono, fontSize: 9, color: T.ink[500], marginTop: 1 }}>â€¦{issue.id.slice(-4)} Â· {issue.area}</div>
           </div>
-          <span style={{ fontFamily: T.fontMono, fontSize: 11, color: T.ink[700], flexShrink: 0 }}>▲ {issue.upvotes}</span>
+          <span style={{ fontFamily: T.fontMono, fontSize: 11, color: T.ink[700], flexShrink: 0 }}>â–² {issue.upvotes}</span>
         </div>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           <StatusBadge status={issue.statusLower ?? issue.status} size="sm" />
@@ -549,7 +660,7 @@ function DashRow({ issue, selected, onClick, isMobile }: { issue: DashIssue; sel
         transition: "background 0.1s",
       }}
     >
-      <span style={{ fontFamily: T.fontMono, fontSize: 10, color: T.ink[500] }}>…{issue.id.slice(-4)}</span>
+      <span style={{ fontFamily: T.fontMono, fontSize: 10, color: T.ink[500] }}>â€¦{issue.id.slice(-4)}</span>
       <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
         <div style={{ width: 24, height: 24, borderRadius: 6, background: cat.hue + "18", color: cat.hue, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
           <Icon s={14} />
@@ -559,7 +670,7 @@ function DashRow({ issue, selected, onClick, isMobile }: { issue: DashIssue; sel
       <span style={{ color: T.ink[600], overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{issue.area}</span>
       <StatusBadge status={issue.statusLower ?? issue.status} size="sm" />
       <PriorityBadge priority={issue.priorityLower ?? issue.priority} size="sm" />
-      <span style={{ fontFamily: T.fontMono, color: T.ink[700], textAlign: "right" }}>▲ {issue.upvotes}</span>
+      <span style={{ fontFamily: T.fontMono, color: T.ink[700], textAlign: "right" }}>â–² {issue.upvotes}</span>
     </div>
   );
 }
@@ -577,8 +688,9 @@ function Card({ eyebrow, title, children }: { eyebrow: string; title: string; ch
   );
 }
 
-function DetailDrawer({ issue, loading, onClose, onAction, isMobile }: { issue: DashIssue; loading: boolean; onClose: () => void; onAction: (status: string) => void; isMobile?: boolean }) {
+function DetailDrawer({ issue, loading, onClose, onAction, onNote, isMobile }: { issue: DashIssue; loading: boolean; onClose: () => void; onAction: (status: string) => void; onNote: (body: string) => void | Promise<void>; isMobile?: boolean }) {
   const T = MS_TOKENS;
+  const [note, setNote] = React.useState("");
   return (
     <>
     {isMobile && <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", zIndex: 999 }} />}
@@ -596,12 +708,13 @@ function DetailDrawer({ issue, loading, onClose, onAction, isMobile }: { issue: 
     }}>
       <div style={{ padding: 12, borderBottom: `1px solid ${T.ink[100]}`, display: "flex", alignItems: "center", gap: 8 }}>
         <span style={{ fontFamily: T.fontMono, fontSize: 10, color: T.ink[600], background: T.ink[100], padding: "3px 6px", borderRadius: 4 }}>
-          …{issue.id.slice(-4)}
+          â€¦{issue.id.slice(-4)}
         </span>
         <PriorityBadge priority={issue.priorityLower ?? issue.priority} size="sm" />
-        <span style={{ marginLeft: "auto", cursor: "pointer", color: T.ink[500], fontSize: 18, lineHeight: 1 }} onClick={onClose}>✕</span>
+        <span style={{ marginLeft: "auto", cursor: "pointer", color: T.ink[500], fontSize: 18, lineHeight: 1 }} onClick={onClose}>âœ•</span>
       </div>
-      <div style={{ height: 130, background: `url(${(String(issue.statusLower ?? issue.status).toLowerCase() === "resolved" && issue.resolvedPhoto) ?? issue.photo}) center/cover, ${T.ink[100]}`, position: "relative", flexShrink: 0 }}>
+      <div style={{ height: 130, background: T.ink[100], position: "relative", flexShrink: 0 }}>
+        <IssueImage src={issuePhotoSrc({ ...issue, status: issue.statusLower ?? issue.status })} alt={issue.title} sizes="320px" />
         <div style={{ position: "absolute", left: 10, bottom: 10 }}>
           <StatusBadge status={issue.statusLower ?? issue.status} size="sm" />
         </div>
@@ -613,8 +726,8 @@ function DetailDrawer({ issue, loading, onClose, onAction, isMobile }: { issue: 
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6, marginTop: 12, fontSize: 11 }}>
           {[
             { l: "UPVOTES", v: issue.upvotes },
-            { l: "AREA", v: issue.area ?? "—" },
-            { l: "STATUS", v: issue.statusLower?.replace("_", " ") ?? "—" },
+            { l: "AREA", v: issue.area ?? "â€”" },
+            { l: "STATUS", v: issue.statusLower?.replace("_", " ") ?? "â€”" },
           ].map(s => (
             <div key={s.l} style={{ padding: 8, background: T.ink[50], borderRadius: 8 }}>
               <div style={{ fontFamily: T.fontMono, fontSize: 9, color: T.ink[500], letterSpacing: "0.08em" }}>{s.l}</div>
@@ -637,7 +750,7 @@ function DetailDrawer({ issue, loading, onClose, onAction, isMobile }: { issue: 
               disabled={loading}
               style={{ all: "unset", cursor: loading ? "wait" : "pointer", padding: "10px 12px", borderRadius: 10, background: T.progress, color: "#fff", fontWeight: 600, fontSize: 13, display: "flex", alignItems: "center", gap: 8, opacity: loading ? 0.7 : 1 }}
             >
-              <span>▶</span> Mark as in progress
+              <span>â–¶</span> Mark as in progress
             </button>
           )}
           {issue.status !== "RESOLVED" && (
@@ -646,7 +759,7 @@ function DetailDrawer({ issue, loading, onClose, onAction, isMobile }: { issue: 
               disabled={loading}
               style={{ all: "unset", cursor: loading ? "wait" : "pointer", padding: "10px 12px", borderRadius: 10, background: T.resolved, color: "#fff", fontWeight: 600, fontSize: 13, display: "flex", alignItems: "center", gap: 8, opacity: loading ? 0.7 : 1 }}
             >
-              <span>✓</span> Mark as resolved
+              <span>âœ“</span> Mark as resolved
             </button>
           )}
           {issue.status !== "REPORTED" && (
@@ -655,15 +768,35 @@ function DetailDrawer({ issue, loading, onClose, onAction, isMobile }: { issue: 
               disabled={loading}
               style={{ all: "unset", cursor: loading ? "wait" : "pointer", padding: "10px 12px", borderRadius: 10, background: "#fff", border: `1px dashed ${T.ink[300]}`, color: T.ink[700], fontWeight: 500, fontSize: 13, display: "flex", alignItems: "center", gap: 8, opacity: loading ? 0.7 : 1 }}
             >
-              <span>↩</span> Reopen
+              <span>â†©</span> Reopen
             </button>
           )}
           <Link href={`/issue/${issue.id}`}>
             <button style={{ all: "unset", cursor: "pointer", width: "100%", padding: "8px", borderRadius: 8, background: T.ink[50], textAlign: "center", fontSize: 12, boxSizing: "border-box" }}>
-              View full details →
+              View full details â†’
             </button>
           </Link>
         </div>
+
+        <div style={{ marginTop: 14, fontFamily: T.fontMono, fontSize: 9, color: T.ink[500], letterSpacing: "0.12em" }}>OFFICIAL UPDATE</div>
+        <textarea
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+          placeholder="Add a short public update..."
+          rows={3}
+          style={{ width: "100%", boxSizing: "border-box", marginTop: 6, border: `1px solid ${T.ink[200]}`, borderRadius: 10, padding: 10, fontFamily: T.fontUI, fontSize: 12, resize: "vertical", color: T.ink[900], background: "#fff" }}
+        />
+        <button
+          onClick={() => {
+            const trimmed = note.trim();
+            if (!trimmed) return;
+            void Promise.resolve(onNote(trimmed)).then(() => setNote(""));
+          }}
+          disabled={loading || !note.trim()}
+          style={{ all: "unset", cursor: loading || !note.trim() ? "not-allowed" : "pointer", marginTop: 6, width: "100%", padding: "9px 10px", borderRadius: 9, background: note.trim() ? T.blue[600] : T.ink[200], color: "#fff", textAlign: "center", boxSizing: "border-box", fontSize: 12, fontWeight: 700 }}
+        >
+          Post official update
+        </button>
 
         <TriageTrace issueId={issue.id} />
       </div>
