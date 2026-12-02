@@ -1,0 +1,666 @@
+<!doctype html><html><head><meta charset="utf-8">
+<title>MaslaSolve Database Report</title><style>
+  @page { size: A4; margin: 20mm 18mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", Calibri, Arial, sans-serif;
+    font-size: 11pt; line-height: 1.55; color: #1a1a1a; margin: 0;
+  }
+  h1 {
+    font-size: 23pt; color: #0f4c81; margin: 0 0 4px;
+    border-bottom: 3px solid #0f4c81; padding-bottom: 8px;
+  }
+  h2 {
+    font-size: 15pt; color: #0f4c81; margin: 26px 0 8px;
+    border-bottom: 1px solid #cdd9e5; padding-bottom: 4px;
+    page-break-after: avoid;
+  }
+  h3 { font-size: 12.5pt; color: #1d3c5a; margin: 18px 0 6px; page-break-after: avoid; }
+  p { margin: 6px 0; }
+  strong { color: #0f2c44; }
+  a { color: #0f4c81; text-decoration: none; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 9.7pt;
+    page-break-inside: avoid;
+  }
+  th, td { border: 1px solid #c4d0dc; padding: 6px 9px; text-align: left; vertical-align: top; }
+  th { background: #0f4c81; color: #fff; font-weight: 600; }
+  tr:nth-child(even) td { background: #f4f8fb; }
+  code {
+    font-family: "Cascadia Code", Consolas, monospace; font-size: 9.3pt;
+    background: #eef2f6; padding: 1px 5px; border-radius: 3px; color: #b5197a;
+  }
+  pre {
+    background: #1e2733; color: #e6edf3; padding: 12px 14px; border-radius: 6px;
+    overflow-x: auto; font-size: 8.8pt; line-height: 1.45; page-break-inside: avoid;
+    border-left: 4px solid #0f4c81;
+  }
+  pre code { background: none; color: #e6edf3; padding: 0; font-size: 8.8pt; }
+  blockquote {
+    border-left: 4px solid #f0a500; background: #fff8e8; margin: 10px 0;
+    padding: 8px 14px; color: #5c4a1a; border-radius: 0 4px 4px 0;
+  }
+  ul, ol { margin: 6px 0 6px 4px; padding-left: 22px; }
+  li { margin: 3px 0; }
+  hr { border: none; border-top: 1px solid #d6dee6; margin: 22px 0; }
+  h2 { page-break-before: auto; }
+</style></head>
+<body><h1>MaslaSolve — Database Design Report</h1>
+<p><strong>Course:</strong> Advanced Database Systems
+<strong>Project:</strong> MaslaSolve — Civic Issue Reporting &amp; City Operations Platform
+<strong>Database:</strong> MongoDB (Document-Oriented NoSQL)
+<strong>Student:</strong> Ali Abdullah
+<strong>Date:</strong> 16 June 2026</p>
+<hr>
+<h2>1. Executive Summary</h2>
+<p><strong>MaslaSolve</strong> is a civic-issue reporting and city-operations platform for Lahore.
+Citizens report municipal problems — potholes, garbage, broken traffic signals,
+streetlight outages, sewage overflow, and water leaks — through a map-based web
+app. City staff triage those reports from an operations dashboard, update their
+status, and let AI assist with classification, duplicate detection, and routing.</p>
+<p>This report focuses on the <strong>database side</strong> of the application: how the data is
+modeled in <strong>MongoDB</strong>, why a document model fits this problem, the collection
+design, indexing strategy, representative queries and aggregation pipelines, and
+the data-integrity and performance considerations relevant to an advanced
+database course.</p>
+<hr>
+<h2>2. Application Overview (Brief)</h2>
+<table>
+<thead>
+<tr>
+<th>Aspect</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Purpose</td>
+<td>Crowd-sourced civic issue reporting + municipal operations dashboard</td>
+</tr>
+<tr>
+<td>Primary users</td>
+<td>Citizens (report/upvote), Admins &amp; Crew (triage/resolve)</td>
+</tr>
+<tr>
+<td>Platform</td>
+<td>Web app (Next.js 15, React 19, TypeScript)</td>
+</tr>
+<tr>
+<td>Maps</td>
+<td>Leaflet / React-Leaflet with marker clustering</td>
+</tr>
+<tr>
+<td>Auth</td>
+<td>Credential-based login with hashed passwords (bcrypt) + sessions</td>
+</tr>
+<tr>
+<td>AI assist</td>
+<td>Google Gemini — image analysis, voice intake, text rewrite, <strong>vector embeddings for duplicate detection</strong>, triage</td>
+</tr>
+<tr>
+<td>Database</td>
+<td><strong>MongoDB</strong></td>
+</tr>
+</tbody></table>
+<p><strong>Core workflows</strong></p>
+<ol>
+<li><strong>Report</strong> — A citizen submits an issue with a title, description, category,
+location text, and optional GPS coordinates and photo. AI can auto-classify
+the category/priority from the photo or a voice note.</li>
+<li><strong>Discover</strong> — Issues appear on a map and in a filterable list. The system
+detects likely duplicates using vector embeddings + location + recency.</li>
+<li><strong>Engage</strong> — Users upvote issues; an issue auto-escalates to <em>URGENT</em> after
+crossing 50 upvotes. Citizens and officials can comment.</li>
+<li><strong>Operate</strong> — Admin/crew filter the inbox by area, category, status, and
+priority, update status, and run AI triage that routes the report to a
+department and drafts a citizen reply.</li>
+</ol>
+<hr>
+<h2>3. Why MongoDB for This Application</h2>
+<p>This application is a strong fit for a document database for several concrete
+reasons:</p>
+<ul>
+<li><strong>An issue is a natural aggregate.</strong> A civic report and its progress
+<em>timeline</em> are read and written together almost every time. Embedding the
+timeline inside the issue document keeps the whole &quot;story of a report&quot; in one
+read — no joins on the hot path.</li>
+<li><strong>Flexible, evolving fields.</strong> AI features add fields over time (embedding
+vectors, AI-suggested priority, triage output). MongoDB&#39;s flexible schema lets
+these be added without migrations on a rigid table.</li>
+<li><strong>Geospatial + vector workloads.</strong> MongoDB natively supports <strong>2dsphere
+geospatial indexes</strong> (nearby-issue search) and <strong>Atlas Vector Search</strong>
+(semantic duplicate detection on Gemini embeddings) — both central to this
+app.</li>
+<li><strong>Read-heavy, denormalization-friendly.</strong> Dashboards and map views are
+read-dominant. Storing pre-computed counters (<code>upvotes</code>, <code>views</code>) on the issue
+document avoids aggregating child records on every page load.</li>
+</ul>
+<hr>
+<h2>4. Data Model</h2>
+<p>The schema is organized into <strong>two domains</strong>:</p>
+<ol>
+<li><strong>Authentication domain</strong> — <code>users</code>, <code>accounts</code>, <code>sessions</code>,
+<code>verificationTokens</code> (the standard NextAuth model).</li>
+<li><strong>Civic domain</strong> — <code>issues</code> (with embedded <code>timeline</code>), <code>comments</code>, <code>votes</code>.</li>
+</ol>
+<h3>4.1 Collection Overview</h3>
+<table>
+<thead>
+<tr>
+<th>Collection</th>
+<th>Purpose</th>
+<th>Embeds</th>
+<th>References</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>users</code></td>
+<td>Citizens, admins, crew</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>accounts</code></td>
+<td>OAuth/provider links per user</td>
+<td>—</td>
+<td><code>userId → users</code></td>
+</tr>
+<tr>
+<td><code>sessions</code></td>
+<td>Active login sessions</td>
+<td>—</td>
+<td><code>userId → users</code></td>
+</tr>
+<tr>
+<td><code>verificationTokens</code></td>
+<td>Email/identity tokens</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>issues</code></td>
+<td>Civic reports (core entity)</td>
+<td><code>timeline[]</code></td>
+<td><code>reporterId → users</code></td>
+</tr>
+<tr>
+<td><code>comments</code></td>
+<td>Citizen/official comments</td>
+<td>—</td>
+<td><code>issueId</code>, <code>authorId</code></td>
+</tr>
+<tr>
+<td><code>votes</code></td>
+<td>One upvote per user per issue</td>
+<td>—</td>
+<td><code>issueId</code>, <code>userId</code></td>
+</tr>
+</tbody></table>
+<h3>4.2 Design Decision: Embed vs. Reference</h3>
+<p>This is the central modeling decision in the project, and it is made
+<strong>per-relationship</strong> based on access pattern, cardinality, and unboundedness.</p>
+<table>
+<thead>
+<tr>
+<th>Relationship</th>
+<th>Decision</th>
+<th>Rationale</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Issue → Timeline items</td>
+<td><strong>Embed</strong> (<code>timeline: [...]</code>)</td>
+<td>Bounded (a handful of steps), always read with the issue, never queried independently. Classic &quot;contains&quot; relationship.</td>
+</tr>
+<tr>
+<td>Issue → Comments</td>
+<td><strong>Reference</strong> (separate <code>comments</code> collection)</td>
+<td>Potentially unbounded, paginated separately, written independently of the issue. Avoids the 16 MB document limit and unbounded array growth.</td>
+</tr>
+<tr>
+<td>Issue → Votes</td>
+<td><strong>Reference</strong> (separate <code>votes</code> collection)</td>
+<td>Needs a <strong>unique constraint</strong> of one vote per <code>(issueId, userId)</code> — best enforced by a unique compound index on its own collection. A denormalized <code>upvotes</code> count is kept on the issue.</td>
+</tr>
+<tr>
+<td>User → Issues / Comments / Votes</td>
+<td><strong>Reference</strong></td>
+<td>High and unbounded cardinality; these are queried independently of the user.</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p><strong>Teaching point:</strong> This mirrors the MongoDB rule of thumb —
+<em>&quot;embed for &#39;contains&#39; and one-to-few that are read together; reference for
+one-to-many/many-to-many, unbounded growth, or independent access.&quot;</em></p>
+</blockquote>
+<hr>
+<h2>5. Collection Schemas (with sample documents)</h2>
+<h3>5.1 <code>users</code></h3>
+<pre><code class="language-jsonc">{
+  &quot;_id&quot;: &quot;clx9a1b2c3d4e5f6&quot;,          // string id (CUID)
+  &quot;name&quot;: &quot;Ayesha Khan&quot;,
+  &quot;email&quot;: &quot;ayesha@example.com&quot;,       // unique
+  &quot;emailVerified&quot;: null,
+  &quot;password&quot;: &quot;$2a$10$...&quot;,            // bcrypt hash — never plaintext
+  &quot;image&quot;: null,
+  &quot;phone&quot;: &quot;+92-300-1234567&quot;,
+  &quot;role&quot;: &quot;CITIZEN&quot;,                   // enum: CITIZEN | ADMIN | CREW
+  &quot;createdAt&quot;: ISODate(&quot;2026-01-04T08:30:00Z&quot;),
+  &quot;updatedAt&quot;: ISODate(&quot;2026-06-01T11:15:00Z&quot;)
+}
+</code></pre>
+<p><strong>Constraints / validation</strong></p>
+<ul>
+<li><code>email</code> — unique index.</li>
+<li><code>role</code> — restricted to <code>CITIZEN</code>, <code>ADMIN</code>, <code>CREW</code> via JSON-Schema validation.</li>
+<li><code>password</code> — stored only as a bcrypt hash.</li>
+</ul>
+<h3>5.2 <code>issues</code> (core entity, with embedded timeline)</h3>
+<pre><code class="language-jsonc">{
+  &quot;_id&quot;: &quot;clx_issue_001&quot;,
+  &quot;title&quot;: &quot;Large pothole near Liberty roundabout&quot;,
+  &quot;description&quot;: &quot;Deep pothole causing traffic to swerve...&quot;,
+  &quot;category&quot;: &quot;POTHOLE&quot;,               // POTHOLE|GARBAGE|TRAFFIC|STREETLIGHT|SEWAGE|WATER|OTHER
+  &quot;status&quot;: &quot;IN_PROGRESS&quot;,             // REPORTED|IN_PROGRESS|RESOLVED|REJECTED
+  &quot;priority&quot;: &quot;URGENT&quot;,                // URGENT|HIGH|MEDIUM|LOW
+  &quot;location&quot;: &quot;Liberty Market, Gulberg&quot;,
+  &quot;area&quot;: &quot;Gulberg&quot;,
+  &quot;lat&quot;: 31.5102,
+  &quot;lng&quot;: 74.3434,
+  &quot;geo&quot;: { &quot;type&quot;: &quot;Point&quot;, &quot;coordinates&quot;: [74.3434, 31.5102] }, // GeoJSON for 2dsphere
+  &quot;photo&quot;: &quot;https://utfs.io/f/abc123.jpg&quot;,
+  &quot;resolvedPhoto&quot;: null,
+  &quot;embedding&quot;: [0.0123, -0.0456, ...], // Gemini vector (duplicate detection)
+  &quot;upvotes&quot;: 62,                       // denormalized counter
+  &quot;views&quot;: 540,                        // denormalized counter
+  &quot;isAnonymous&quot;: false,
+  &quot;reporterId&quot;: &quot;clx9a1b2c3d4e5f6&quot;,    // nullable for anonymous reports
+  &quot;timeline&quot;: [                        // EMBEDDED one-to-few
+    { &quot;label&quot;: &quot;Reported&quot;,    &quot;note&quot;: null,                 &quot;done&quot;: true,  &quot;timestamp&quot;: ISODate(&quot;2026-06-10T09:00:00Z&quot;) },
+    { &quot;label&quot;: &quot;Acknowledged&quot;,&quot;note&quot;: &quot;Routed to Roads Dept&quot;,&quot;done&quot;: true,  &quot;timestamp&quot;: ISODate(&quot;2026-06-11T10:30:00Z&quot;) },
+    { &quot;label&quot;: &quot;In Progress&quot;, &quot;note&quot;: &quot;Crew dispatched&quot;,    &quot;done&quot;: false, &quot;timestamp&quot;: ISODate(&quot;2026-06-12T08:00:00Z&quot;) }
+  ],
+  &quot;createdAt&quot;: ISODate(&quot;2026-06-10T09:00:00Z&quot;),
+  &quot;updatedAt&quot;: ISODate(&quot;2026-06-12T08:00:00Z&quot;)
+}
+</code></pre>
+<blockquote>
+<p><strong>Note on <code>geo</code>:</strong> In the relational version coordinates are two floats
+(<code>lat</code>, <code>lng</code>). In MongoDB we additionally store a <strong>GeoJSON <code>Point</code></strong> so a
+<code>2dsphere</code> index can power &quot;issues near me&quot; queries efficiently.</p>
+</blockquote>
+<h3>5.3 <code>comments</code> (referenced)</h3>
+<pre><code class="language-jsonc">{
+  &quot;_id&quot;: &quot;clx_comment_001&quot;,
+  &quot;body&quot;: &quot;This has been a problem for weeks.&quot;,
+  &quot;issueId&quot;: &quot;clx_issue_001&quot;,          // reference
+  &quot;authorId&quot;: &quot;clx9a1b2c3d4e5f6&quot;,      // reference
+  &quot;upvotes&quot;: 4,
+  &quot;isOfficial&quot;: false,                 // true when posted by ADMIN/CREW
+  &quot;createdAt&quot;: ISODate(&quot;2026-06-11T12:00:00Z&quot;),
+  &quot;updatedAt&quot;: ISODate(&quot;2026-06-11T12:00:00Z&quot;)
+}
+</code></pre>
+<h3>5.4 <code>votes</code> (referenced, with uniqueness rule)</h3>
+<pre><code class="language-jsonc">{
+  &quot;_id&quot;: &quot;clx_vote_001&quot;,
+  &quot;issueId&quot;: &quot;clx_issue_001&quot;,
+  &quot;userId&quot;: &quot;clx9a1b2c3d4e5f6&quot;,
+  &quot;createdAt&quot;: ISODate(&quot;2026-06-11T09:30:00Z&quot;)
+}
+</code></pre>
+<p><strong>Rule enforced:</strong> one vote per user per issue → <strong>unique compound index</strong> on
+<code>{ issueId: 1, userId: 1 }</code>.</p>
+<h3>5.5 Auth support collections</h3>
+<p><code>accounts</code>, <code>sessions</code>, and <code>verificationTokens</code> follow the standard auth
+adapter shape — provider linkage, session tokens with <code>expires</code>, and one-time
+verification tokens. They are referenced to <code>users</code> by <code>userId</code>.</p>
+<hr>
+<h2>6. Indexing Strategy</h2>
+<p>Indexes are chosen directly from the application&#39;s real query patterns
+(dashboard filters, map search, duplicate detection, uniqueness rules).</p>
+<table>
+<thead>
+<tr>
+<th>Collection</th>
+<th>Index</th>
+<th>Type</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>users</code></td>
+<td><code>{ email: 1 }</code></td>
+<td>Unique</td>
+<td>Login lookup; prevent duplicate accounts</td>
+</tr>
+<tr>
+<td><code>issues</code></td>
+<td><code>{ status: 1 }</code></td>
+<td>Single</td>
+<td>Dashboard filter by status</td>
+</tr>
+<tr>
+<td><code>issues</code></td>
+<td><code>{ category: 1 }</code></td>
+<td>Single</td>
+<td>Filter/aggregate by category</td>
+</tr>
+<tr>
+<td><code>issues</code></td>
+<td><code>{ area: 1 }</code></td>
+<td>Single</td>
+<td>Filter by city area</td>
+</tr>
+<tr>
+<td><code>issues</code></td>
+<td><code>{ createdAt: -1 }</code></td>
+<td>Single</td>
+<td>Default &quot;newest first&quot; sort</td>
+</tr>
+<tr>
+<td><code>issues</code></td>
+<td><code>{ status: 1, area: 1, category: 1 }</code></td>
+<td>Compound</td>
+<td>Dashboard multi-filter (ESR rule)</td>
+</tr>
+<tr>
+<td><code>issues</code></td>
+<td><code>{ geo: &quot;2dsphere&quot; }</code></td>
+<td>Geospatial</td>
+<td>&quot;Issues near me&quot; / nearby duplicates</td>
+</tr>
+<tr>
+<td><code>issues</code></td>
+<td><code>embedding</code></td>
+<td><strong>Atlas Vector Search</strong></td>
+<td>Semantic duplicate detection</td>
+</tr>
+<tr>
+<td><code>comments</code></td>
+<td><code>{ issueId: 1 }</code></td>
+<td>Single</td>
+<td>Load comments for an issue</td>
+</tr>
+<tr>
+<td><code>votes</code></td>
+<td><code>{ issueId: 1, userId: 1 }</code></td>
+<td><strong>Unique compound</strong></td>
+<td>Enforce one-vote-per-user</td>
+</tr>
+<tr>
+<td><code>sessions</code></td>
+<td><code>{ sessionToken: 1 }</code></td>
+<td>Unique</td>
+<td>Session lookup</td>
+</tr>
+<tr>
+<td><code>verificationTokens</code></td>
+<td><code>{ identifier: 1, token: 1 }</code></td>
+<td>Unique</td>
+<td>Token validation</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p><strong>ESR rule applied:</strong> the compound dashboard index orders fields as
+<strong>E</strong>quality (<code>status</code>) → <strong>S</strong>ort/range → <strong>R</strong>ange, matching how filters and
+sorts are actually issued.</p>
+</blockquote>
+<hr>
+<h2>7. Representative Queries &amp; Aggregations</h2>
+<h3>7.1 Dashboard inbox — filter + sort</h3>
+<pre><code class="language-js">db.issues.find({
+  status:   &quot;REPORTED&quot;,
+  area:     &quot;Gulberg&quot;,
+  category: &quot;POTHOLE&quot;
+}).sort({ createdAt: -1 }).limit(20);
+</code></pre>
+<p><em>Served by the <code>{ status, area, category }</code> compound index + <code>createdAt</code> sort.</em></p>
+<h3>7.2 Live operational metrics (counts by status)</h3>
+<pre><code class="language-js">db.issues.aggregate([
+  { $group: { _id: &quot;$status&quot;, count: { $sum: 1 } } },
+  { $project: { _id: 0, status: &quot;$_id&quot;, count: 1 } }
+]);
+</code></pre>
+<p><em>Powers the open / in-progress / resolved / total tiles on the dashboard.</em></p>
+<h3>7.3 Nearby open issues (geospatial)</h3>
+<pre><code class="language-js">db.issues.find({
+  status: { $in: [&quot;REPORTED&quot;, &quot;IN_PROGRESS&quot;] },
+  geo: {
+    $near: {
+      $geometry: { type: &quot;Point&quot;, coordinates: [74.3434, 31.5102] },
+      $maxDistance: 500          // metres
+    }
+  }
+});
+</code></pre>
+<p><em>Uses the <code>2dsphere</code> index — counts open issues within ~500 m of a new report.</em></p>
+<h3>7.4 Duplicate detection (vector search)</h3>
+<pre><code class="language-js">db.issues.aggregate([
+  {
+    $vectorSearch: {
+      index: &quot;issue_embedding_index&quot;,
+      path: &quot;embedding&quot;,
+      queryVector: geminiEmbedding,   // embedding of the new report
+      numCandidates: 100,
+      limit: 5
+    }
+  },
+  { $match: { category: &quot;POTHOLE&quot;, status: { $ne: &quot;RESOLVED&quot; } } },
+  { $project: { title: 1, area: 1, score: { $meta: &quot;vectorSearchScore&quot; } } }
+]);
+</code></pre>
+<p><em>Combines <strong>semantic similarity</strong> (embeddings) with category/recency filtering —
+the standout &quot;advanced&quot; feature of the project.</em></p>
+<h3>7.5 Auto-escalation to URGENT after 50 upvotes (atomic update)</h3>
+<pre><code class="language-js">db.issues.updateOne(
+  { _id: issueId },
+  [
+    { $set: { upvotes: { $add: [&quot;$upvotes&quot;, 1] } } },
+    { $set: {
+        priority: {
+          $cond: [{ $gte: [&quot;$upvotes&quot;, 50] }, &quot;URGENT&quot;, &quot;$priority&quot;]
+        }
+    }}
+  ]
+);
+</code></pre>
+<p><em>Uses an <strong>aggregation-pipeline update</strong> so the counter increment and the
+conditional escalation happen atomically in one operation.</em></p>
+<h3>7.6 Issue detail with reporter + comments (joins via <code>$lookup</code>)</h3>
+<pre><code class="language-js">db.issues.aggregate([
+  { $match: { _id: issueId } },
+  { $lookup: { from: &quot;users&quot;,    localField: &quot;reporterId&quot;, foreignField: &quot;_id&quot;, as: &quot;reporter&quot; } },
+  { $lookup: { from: &quot;comments&quot;, localField: &quot;_id&quot;,        foreignField: &quot;issueId&quot;, as: &quot;comments&quot; } },
+  { $unwind: { path: &quot;$reporter&quot;, preserveNullAndEmptyArrays: true } } // anonymous-safe
+]);
+</code></pre>
+<hr>
+<h2>8. Data Integrity &amp; Consistency</h2>
+<p>Because MongoDB does not enforce foreign keys, integrity is maintained at the
+<strong>application + index + schema-validation</strong> layers:</p>
+<ul>
+<li><strong>Uniqueness</strong> — unique indexes on <code>users.email</code>, <code>votes.{issueId,userId}</code>,
+<code>sessions.sessionToken</code>.</li>
+<li><strong>Referential cleanup</strong> — deleting an issue cascades (application-side) to its
+<code>comments</code> and <code>votes</code>. Embedded <code>timeline</code> is removed automatically with the
+parent document.</li>
+<li><strong>Enum validation</strong> — <code>category</code>, <code>status</code>, <code>priority</code>, and <code>role</code> are
+constrained with <strong>JSON-Schema validators</strong> (<code>$jsonSchema</code>) on each
+collection.</li>
+<li><strong>Multi-document transactions</strong> — when creating an issue together with its
+first timeline entry, or recording a vote and incrementing the counter, a
+MongoDB transaction guarantees both succeed or neither does.</li>
+</ul>
+<p><strong>Example collection validator (<code>issues</code>):</strong></p>
+<pre><code class="language-js">db.createCollection(&quot;issues&quot;, {
+  validator: { $jsonSchema: {
+    bsonType: &quot;object&quot;,
+    required: [&quot;title&quot;, &quot;description&quot;, &quot;category&quot;, &quot;status&quot;, &quot;priority&quot;, &quot;area&quot;],
+    properties: {
+      category: { enum: [&quot;POTHOLE&quot;,&quot;GARBAGE&quot;,&quot;TRAFFIC&quot;,&quot;STREETLIGHT&quot;,&quot;SEWAGE&quot;,&quot;WATER&quot;,&quot;OTHER&quot;] },
+      status:   { enum: [&quot;REPORTED&quot;,&quot;IN_PROGRESS&quot;,&quot;RESOLVED&quot;,&quot;REJECTED&quot;] },
+      priority: { enum: [&quot;URGENT&quot;,&quot;HIGH&quot;,&quot;MEDIUM&quot;,&quot;LOW&quot;] },
+      upvotes:  { bsonType: &quot;int&quot;, minimum: 0 }
+    }
+  }}
+});
+</code></pre>
+<hr>
+<h2>9. Normalization vs. Denormalization (Trade-offs)</h2>
+<table>
+<thead>
+<tr>
+<th>Technique</th>
+<th>Where used</th>
+<th>Benefit</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Denormalized counters</strong> (<code>upvotes</code>, <code>views</code>)</td>
+<td><code>issues</code></td>
+<td>O(1) reads, no aggregation per page load</td>
+<td>Must keep counter in sync on vote insert/delete</td>
+</tr>
+<tr>
+<td><strong>Embedding</strong> (<code>timeline</code>)</td>
+<td><code>issues</code></td>
+<td>Single-read issue detail; atomic updates</td>
+<td>Slight document growth</td>
+</tr>
+<tr>
+<td><strong>Referencing</strong> (<code>comments</code>, <code>votes</code>)</td>
+<td>separate collections</td>
+<td>Independent pagination; bounded doc size; uniqueness enforcement</td>
+<td>Requires <code>$lookup</code> to join</td>
+</tr>
+<tr>
+<td><strong>Duplicated GeoJSON</strong> (<code>geo</code> alongside <code>lat</code>/<code>lng</code>)</td>
+<td><code>issues</code></td>
+<td>Enables <code>2dsphere</code> queries</td>
+<td>Two representations to keep consistent</td>
+</tr>
+</tbody></table>
+<p>This deliberate mix of normalized and denormalized structures is exactly the
+kind of <strong>access-pattern-driven schema design</strong> that an advanced database
+project should demonstrate.</p>
+<hr>
+<h2>10. Entity-Relationship Overview</h2>
+<pre><code>                         ┌────────────┐
+                         │   users    │
+                         │  _id (PK)  │
+                         └─────┬──────┘
+            ┌──────────────────┼──────────────────────────┐
+            │ 1:N              │ 1:N                        │ 1:N
+            ▼                  ▼                            ▼
+     ┌────────────┐    ┌──────────────┐            ┌──────────────┐
+     │  accounts  │    │   sessions   │            │    issues    │
+     │ userId(FK) │    │  userId(FK)  │            │  _id (PK)    │
+     └────────────┘    └──────────────┘            │ reporterId↗  │
+                                                    │ timeline[] ⊂ │  (embedded)
+                                                    └──────┬───────┘
+                                       ┌───────────────────┼──────────────────┐
+                                       │ 1:N               │ 1:N              │
+                                       ▼                   ▼                  │
+                                ┌────────────┐      ┌────────────┐           │
+                                │  comments  │      │   votes    │           │
+                                │ issueId FK │      │ issueId FK │           │
+                                │ authorId FK│      │ userId  FK │ unique ───┘
+                                └────────────┘      └────────────┘
+</code></pre>
+<p>Legend: <code>⊂</code> = embedded sub-documents, <code>↗</code> = optional reference (nullable for
+anonymous reports).</p>
+<hr>
+<h2>11. Scalability &amp; Performance Considerations</h2>
+<ul>
+<li><strong>Sharding key candidate:</strong> <code>area</code> (or hashed <code>_id</code>) — distributes the issue
+workload across shards by city zone while keeping zone-scoped dashboard
+queries targeted.</li>
+<li><strong>Counter contention:</strong> very high upvote rates on a single hot issue could be
+smoothed using the <strong>bucketing / sharded-counter</strong> pattern if needed.</li>
+<li><strong>TTL index</strong> on <code>sessions.expires</code> and <code>verificationTokens.expires</code> to
+auto-purge expired auth records.</li>
+<li><strong>Read scaling:</strong> map/list views can be served from <strong>secondary replicas</strong>
+with eventual-consistency reads, since slightly stale issue lists are
+acceptable.</li>
+<li><strong>Projection discipline:</strong> the large <code>embedding</code> array is excluded from list
+queries (<code>{ embedding: 0 }</code>) to keep payloads small.</li>
+</ul>
+<hr>
+<h2>12. Summary of Database Features Demonstrated</h2>
+<p>This project exercises a broad range of <strong>advanced database</strong> concepts:</p>
+<ul>
+<li>Document modeling with deliberate <strong>embed-vs-reference</strong> decisions</li>
+<li><strong>Compound, unique, geospatial (2dsphere), TTL,</strong> and <strong>vector</strong> indexes</li>
+<li><strong>Aggregation pipelines</strong> (<code>$group</code>, <code>$lookup</code>, <code>$vectorSearch</code>, pipeline updates)</li>
+<li><strong>Multi-document transactions</strong> for consistency without foreign keys</li>
+<li><strong>Schema validation</strong> via JSON Schema</li>
+<li><strong>Denormalization</strong> of counters and <strong>selective normalization</strong> of child data</li>
+<li><strong>Geospatial</strong> and <strong>semantic (vector) search</strong></li>
+<li>Sharding, replication, and TTL-based data lifecycle considerations</li>
+</ul>
+<hr>
+<h2>Appendix A — Collection / Field Reference</h2>
+<table>
+<thead>
+<tr>
+<th>Collection</th>
+<th>Key fields</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>users</code></td>
+<td>name, email*, password(hash), phone, role, image, createdAt</td>
+</tr>
+<tr>
+<td><code>accounts</code></td>
+<td>userId, provider, providerAccountId, tokens</td>
+</tr>
+<tr>
+<td><code>sessions</code></td>
+<td>sessionToken*, userId, expires</td>
+</tr>
+<tr>
+<td><code>verificationTokens</code></td>
+<td>identifier, token*, expires</td>
+</tr>
+<tr>
+<td><code>issues</code></td>
+<td>title, description, category, status, priority, location, area, lat, lng, geo, photo, resolvedPhoto, embedding, upvotes, views, isAnonymous, reporterId, timeline[]</td>
+</tr>
+<tr>
+<td><code>comments</code></td>
+<td>body, issueId, authorId, upvotes, isOfficial, createdAt</td>
+</tr>
+<tr>
+<td><code>votes</code></td>
+<td>issueId, userId, createdAt</td>
+</tr>
+</tbody></table>
+<p><code>*</code> = unique</p>
+<h2>Appendix B — Enumerated Domains</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Allowed values</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>role</code></td>
+<td>CITIZEN, ADMIN, CREW</td>
+</tr>
+<tr>
+<td><code>category</code></td>
+<td>POTHOLE, GARBAGE, TRAFFIC, STREETLIGHT, SEWAGE, WATER, OTHER</td>
+</tr>
+<tr>
+<td><code>status</code></td>
+<td>REPORTED, IN_PROGRESS, RESOLVED, REJECTED</td>
+</tr>
+<tr>
+<td><code>priority</code></td>
+<td>URGENT, HIGH, MEDIUM, LOW</td>
+</tr>
+</tbody></table>
+</body></html>

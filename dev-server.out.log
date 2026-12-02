@@ -1,0 +1,88 @@
+
+> maslahal@0.1.0 dev
+> next dev --turbo --port 3000
+
+   ▲ Next.js 15.5.15 (Turbopack)
+   - Local:        http://localhost:3000
+   - Network:      http://192.168.100.196:3000
+   - Environments: .env
+
+ ✓ Starting...
+Creating turbopack project {
+  dir: 'E:\\City management system-handoff\\city-management-system\\maslahal',
+  testMode: true
+}
+ ✓ Ready in 3.1s
+ ○ Compiling / ...
+ ✓ Compiled / in 9.8s
+ GET / 200 in 11327ms
+ ○ Compiling /api/issues ...
+ ✓ Compiled /api/issues in 3.6s
+ GET /api/auth/session 200 in 5676ms
+ GET /api/auth/session 200 in 403ms
+ GET /api/issues?limit=150 200 in 9174ms
+ ○ Compiling /_error ...
+ ✓ Compiled /_error in 2.7s
+ GET /_next/image?url=https%3A%2F%2Fj3iyjjcdsn.ufs.sh%2Ff%2Fd6eWO3XMcWqjdBTeZaXMcWqj20ewUs8typL3oxViaJEfmDZn&w=128&q=75 500 in 10000ms
+ GET /_next/image?url=https%3A%2F%2Fj3iyjjcdsn.ufs.sh%2Ff%2Fd6eWO3XMcWqjdBTeZaXMcWqj20ewUs8typL3oxViaJEfmDZn&w=128&q=75 500 in 2957ms
+ GET /_next/image?url=https%3A%2F%2Fj3iyjjcdsn.ufs.sh%2Ff%2Fd6eWO3XMcWqjLXNvNjbyt4NHIA2q76S13TkYrRxeWiKBcf8d&w=128&q=75 500 in 8098ms
+ GET /_next/image?url=https%3A%2F%2Fj3iyjjcdsn.ufs.sh%2Ff%2Fd6eWO3XMcWqjLXNvNjbyt4NHIA2q76S13TkYrRxeWiKBcf8d&w=128&q=75 500 in 1090ms
+ GET /_next/image?url=https%3A%2F%2Fj3iyjjcdsn.ufs.sh%2Ff%2Fd6eWO3XMcWqj4q7etzqhX6oWuLeOA4TsBvrzgDJkx0aRcYIH&w=128&q=75 500 in 10060ms
+ GET /_next/image?url=https%3A%2F%2Fj3iyjjcdsn.ufs.sh%2Ff%2Fd6eWO3XMcWqj4q7etzqhX6oWuLeOA4TsBvrzgDJkx0aRcYIH&w=128&q=75 500 in 3021ms
+ GET /_next/image?url=https%3A%2F%2Futfs.io%2Ff%2Fd6eWO3XMcWqjgaifVcIK3I5p7ME2VmbS1ynhLYRuQ0sHG9jq&w=128&q=75 500 in 10256ms
+ GET /_next/image?url=https%3A%2F%2Futfs.io%2Ff%2Fd6eWO3XMcWqjgaifVcIK3I5p7ME2VmbS1ynhLYRuQ0sHG9jq&w=128&q=75 500 in 3094ms
+ GET /_next/image?url=https%3A%2F%2Fj3iyjjcdsn.ufs.sh%2Ff%2Fd6eWO3XMcWqjKJCDv9y0mEBhjJMxYGH3rfS92sZVdc8IXD1i&w=128&q=75 500 in 10156ms
+ GET /_next/image?url=https%3A%2F%2Fj3iyjjcdsn.ufs.sh%2Ff%2Fd6eWO3XMcWqjKJCDv9y0mEBhjJMxYGH3rfS92sZVdc8IXD1i&w=128&q=75 500 in 3110ms
+ GET /_next/image?url=https%3A%2F%2Fj3iyjjcdsn.ufs.sh%2Ff%2Fd6eWO3XMcWqj4TN7iMhX6oWuLeOA4TsBvrzgDJkx0aRcYIH2&w=128&q=75 500 in 10155ms
+ GET /_next/image?url=https%3A%2F%2Fj3iyjjcdsn.ufs.sh%2Ff%2Fd6eWO3XMcWqj4TN7iMhX6oWuLeOA4TsBvrzgDJkx0aRcYIH2&w=128&q=75 500 in 3101ms
+ GET /_next/image?url=https%3A%2F%2Fj3iyjjcdsn.ufs.sh%2Ff%2Fd6eWO3XMcWqjdBTeZaXMcWqj20ewUs8typL3oxViaJEfmDZn&w=128&q=75 500 in 7495ms
+ GET /_next/image?url=https%3A%2F%2Fj3iyjjcdsn.ufs.sh%2Ff%2Fd6eWO3XMcWqjdBTeZaXMcWqj20ewUs8typL3oxViaJEfmDZn&w=128&q=75 500 in 476ms
+ GET /_next/image?url=https%3A%2F%2Fj3iyjjcdsn.ufs.sh%2Ff%2Fd6eWO3XMcWqjKJCDv9y0mEBhjJMxYGH3rfS92sZVdc8IXD1i&w=128&q=75 500 in 7493ms
+ GET /_next/image?url=https%3A%2F%2Fj3iyjjcdsn.ufs.sh%2Ff%2Fd6eWO3XMcWqjKJCDv9y0mEBhjJMxYGH3rfS92sZVdc8IXD1i&w=128&q=75 500 in 471ms
+ GET /_next/image?url=https%3A%2F%2Fj3iyjjcdsn.ufs.sh%2Ff%2Fd6eWO3XMcWqj4TN7iMhX6oWuLeOA4TsBvrzgDJkx0aRcYIH2&w=128&q=75 500 in 7527ms
+ GET /_next/image?url=https%3A%2F%2Fj3iyjjcdsn.ufs.sh%2Ff%2Fd6eWO3XMcWqj4TN7iMhX6oWuLeOA4TsBvrzgDJkx0aRcYIH2&w=128&q=75 500 in 502ms
+ GET /_next/image?url=https%3A%2F%2Fj3iyjjcdsn.ufs.sh%2Ff%2Fd6eWO3XMcWqj4q7etzqhX6oWuLeOA4TsBvrzgDJkx0aRcYIH&w=128&q=75 500 in 7534ms
+ GET /_next/image?url=https%3A%2F%2Fj3iyjjcdsn.ufs.sh%2Ff%2Fd6eWO3XMcWqj4q7etzqhX6oWuLeOA4TsBvrzgDJkx0aRcYIH&w=128&q=75 500 in 510ms
+ GET /_next/image?url=https%3A%2F%2Fj3iyjjcdsn.ufs.sh%2Ff%2Fd6eWO3XMcWqjLXNvNjbyt4NHIA2q76S13TkYrRxeWiKBcf8d&w=128&q=75 500 in 7536ms
+ GET /_next/image?url=https%3A%2F%2Fj3iyjjcdsn.ufs.sh%2Ff%2Fd6eWO3XMcWqjLXNvNjbyt4NHIA2q76S13TkYrRxeWiKBcf8d&w=128&q=75 500 in 510ms
+ GET / 200 in 294ms
+ GET /api/auth/session 200 in 456ms
+ GET /api/auth/session 200 in 343ms
+ GET /api/issues?limit=150 200 in 1186ms
+ GET /_next/image?url=https%3A%2F%2Fj3iyjjcdsn.ufs.sh%2Ff%2Fd6eWO3XMcWqjdBTeZaXMcWqj20ewUs8typL3oxViaJEfmDZn&w=128&q=75 500 in 7289ms
+ GET /_next/image?url=https%3A%2F%2Fj3iyjjcdsn.ufs.sh%2Ff%2Fd6eWO3XMcWqjdBTeZaXMcWqj20ewUs8typL3oxViaJEfmDZn&w=128&q=75 500 in 274ms
+ GET /_next/image?url=https%3A%2F%2Fj3iyjjcdsn.ufs.sh%2Ff%2Fd6eWO3XMcWqj4q7etzqhX6oWuLeOA4TsBvrzgDJkx0aRcYIH&w=128&q=75 500 in 7282ms
+ GET /_next/image?url=https%3A%2F%2Fj3iyjjcdsn.ufs.sh%2Ff%2Fd6eWO3XMcWqj4q7etzqhX6oWuLeOA4TsBvrzgDJkx0aRcYIH&w=128&q=75 500 in 259ms
+ GET /_next/image?url=https%3A%2F%2Fj3iyjjcdsn.ufs.sh%2Ff%2Fd6eWO3XMcWqjLXNvNjbyt4NHIA2q76S13TkYrRxeWiKBcf8d&w=128&q=75 500 in 7281ms
+ GET /_next/image?url=https%3A%2F%2Fj3iyjjcdsn.ufs.sh%2Ff%2Fd6eWO3XMcWqjLXNvNjbyt4NHIA2q76S13TkYrRxeWiKBcf8d&w=128&q=75 500 in 255ms
+ GET /_next/image?url=https%3A%2F%2Fj3iyjjcdsn.ufs.sh%2Ff%2Fd6eWO3XMcWqjKJCDv9y0mEBhjJMxYGH3rfS92sZVdc8IXD1i&w=128&q=75 500 in 7339ms
+ GET /_next/image?url=https%3A%2F%2Fj3iyjjcdsn.ufs.sh%2Ff%2Fd6eWO3XMcWqjKJCDv9y0mEBhjJMxYGH3rfS92sZVdc8IXD1i&w=128&q=75 500 in 321ms
+ GET /_next/image?url=https%3A%2F%2Fj3iyjjcdsn.ufs.sh%2Ff%2Fd6eWO3XMcWqj4TN7iMhX6oWuLeOA4TsBvrzgDJkx0aRcYIH2&w=128&q=75 500 in 7339ms
+ GET /_next/image?url=https%3A%2F%2Fj3iyjjcdsn.ufs.sh%2Ff%2Fd6eWO3XMcWqj4TN7iMhX6oWuLeOA4TsBvrzgDJkx0aRcYIH2&w=128&q=75 500 in 321ms
+ ○ Compiling /issue/[id] ...
+ ✓ Compiled /issue/[id] in 564ms
+ GET /issue/cmoff2vaj000ztx80uhf32vp9 200 in 1365ms
+ ✓ Compiled /api/issues/[id] in 237ms
+ GET /api/issues/cmoff2vaj000ztx80uhf32vp9 200 in 5052ms
+ ✓ Compiled /api/issues/similar in 262ms
+ GET /api/issues/cmoff2vaj000ztx80uhf32vp9 200 in 2553ms
+ GET /api/issues/similar?category=POTHOLE&area=Mall%20Road&excludeId=cmoff2vaj000ztx80uhf32vp9&lat=31.56&lng=74.31 200 in 4175ms
+ GET /api/issues/similar?category=POTHOLE&area=Mall%20Road&excludeId=cmoff2vaj000ztx80uhf32vp9&lat=31.56&lng=74.31 200 in 1031ms
+ GET /_next/image?url=https%3A%2F%2Fj3iyjjcdsn.ufs.sh%2Ff%2Fd6eWO3XMcWqjdBTeZaXMcWqj20ewUs8typL3oxViaJEfmDZn&w=640&q=75 500 in 7095ms
+ GET /_next/image?url=https%3A%2F%2Fj3iyjjcdsn.ufs.sh%2Ff%2Fd6eWO3XMcWqjdBTeZaXMcWqj20ewUs8typL3oxViaJEfmDZn&w=640&q=75 500 in 86ms
+ GET /_next/image?url=https%3A%2F%2Fj3iyjjcdsn.ufs.sh%2Ff%2Fd6eWO3XMcWqjD4y3aNsXiIP3GqJgKYpv2komya5ZsejdNcVw&w=384&q=75 500 in 7122ms
+ GET /_next/image?url=https%3A%2F%2Fj3iyjjcdsn.ufs.sh%2Ff%2Fd6eWO3XMcWqjD4y3aNsXiIP3GqJgKYpv2komya5ZsejdNcVw&w=384&q=75 500 in 100ms
+ GET /_next/image?url=https%3A%2F%2Fj3iyjjcdsn.ufs.sh%2Ff%2Fd6eWO3XMcWqjdBTeZaXMcWqj20ewUs8typL3oxViaJEfmDZn&w=384&q=75 500 in 7140ms
+ GET /_next/image?url=https%3A%2F%2Fj3iyjjcdsn.ufs.sh%2Ff%2Fd6eWO3XMcWqjdBTeZaXMcWqj20ewUs8typL3oxViaJEfmDZn&w=384&q=75 500 in 116ms
+ GET / 200 in 125ms
+ GET /api/issues?limit=150 200 in 1100ms
+ GET /_next/image?url=https%3A%2F%2Fj3iyjjcdsn.ufs.sh%2Ff%2Fd6eWO3XMcWqjdBTeZaXMcWqj20ewUs8typL3oxViaJEfmDZn&w=128&q=75 500 in 7332ms
+ GET /_next/image?url=https%3A%2F%2Fj3iyjjcdsn.ufs.sh%2Ff%2Fd6eWO3XMcWqjdBTeZaXMcWqj20ewUs8typL3oxViaJEfmDZn&w=128&q=75 500 in 322ms
+ GET /_next/image?url=https%3A%2F%2Fj3iyjjcdsn.ufs.sh%2Ff%2Fd6eWO3XMcWqjKJCDv9y0mEBhjJMxYGH3rfS92sZVdc8IXD1i&w=128&q=75 500 in 7331ms
+ GET /_next/image?url=https%3A%2F%2Fj3iyjjcdsn.ufs.sh%2Ff%2Fd6eWO3XMcWqjKJCDv9y0mEBhjJMxYGH3rfS92sZVdc8IXD1i&w=128&q=75 500 in 316ms
+ GET /_next/image?url=https%3A%2F%2Fj3iyjjcdsn.ufs.sh%2Ff%2Fd6eWO3XMcWqj4TN7iMhX6oWuLeOA4TsBvrzgDJkx0aRcYIH2&w=128&q=75 500 in 7330ms
+ GET /_next/image?url=https%3A%2F%2Fj3iyjjcdsn.ufs.sh%2Ff%2Fd6eWO3XMcWqj4TN7iMhX6oWuLeOA4TsBvrzgDJkx0aRcYIH2&w=128&q=75 500 in 312ms
+ GET /_next/image?url=https%3A%2F%2Fj3iyjjcdsn.ufs.sh%2Ff%2Fd6eWO3XMcWqj4q7etzqhX6oWuLeOA4TsBvrzgDJkx0aRcYIH&w=128&q=75 500 in 7330ms
+ GET /_next/image?url=https%3A%2F%2Fj3iyjjcdsn.ufs.sh%2Ff%2Fd6eWO3XMcWqj4q7etzqhX6oWuLeOA4TsBvrzgDJkx0aRcYIH&w=128&q=75 500 in 313ms
+ GET /_next/image?url=https%3A%2F%2Fj3iyjjcdsn.ufs.sh%2Ff%2Fd6eWO3XMcWqjLXNvNjbyt4NHIA2q76S13TkYrRxeWiKBcf8d&w=128&q=75 500 in 7324ms
+ GET /_next/image?url=https%3A%2F%2Fj3iyjjcdsn.ufs.sh%2Ff%2Fd6eWO3XMcWqjLXNvNjbyt4NHIA2q76S13TkYrRxeWiKBcf8d&w=128&q=75 500 in 311ms
