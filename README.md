@@ -1,5 +1,7 @@
 # MaslaSolve
 
+**Live:** https://masla-solve.vercel.app
+
 MaslaSolve is a civic issue reporting and operations dashboard for Lahore. Citizens can report problems such as potholes, garbage, traffic signal failures, streetlight outages, sewage overflow, and water leaks. City staff can review incoming reports, filter by operational priority, update issue status, and inspect AI-assisted triage output.
 
 The application is built with Next.js App Router, Prisma, PostgreSQL, NextAuth credentials authentication, Leaflet maps, UploadThing image uploads, and Google Gemini for image analysis, voice intake, text rewriting, embeddings, triage, and dashboard insights.
