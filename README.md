@@ -156,11 +156,10 @@ http://localhost:3000
 After running the seed script:
 
 ```text
-Admin:   admin@maslasolve.pk / admin123
 Citizen: ayesha@example.com / password
 ```
 
-The admin account can access `/dashboard` from the home page.
+There is no public admin login. For a local admin, set `SEED_ADMIN_PASSWORD` before seeding and sign in as `admin@maslasolve.pk`. The admin account can access `/dashboard` from the home page.
 
 ## Available Scripts
 

@@ -6,7 +6,10 @@ const db = new PrismaClient();
 async function main() {
   console.log("Seeding database...");
 
-  const adminPassword = await bcrypt.hash("admin123", 10);
+  // Without SEED_ADMIN_PASSWORD the admin is created with no password and cannot sign in.
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD
+    ? await bcrypt.hash(process.env.SEED_ADMIN_PASSWORD, 10)
+    : null;
   const userPassword = await bcrypt.hash("password", 10);
 
   const admin = await db.user.upsert({
