@@ -1,141 +1,159 @@
+<div align="center">
+
 # MaslaSolve
 
-**Live:** https://masla-solve.vercel.app
+<br/>
 
-MaslaSolve is a civic issue reporting and operations dashboard for Lahore. Citizens can report problems such as potholes, garbage, traffic signal failures, streetlight outages, sewage overflow, and water leaks. City staff can review incoming reports, filter by operational priority, update issue status, and inspect AI-assisted triage output.
+[![Next.js](https://img.shields.io/badge/Next.js-15-000000?style=flat-square&logo=next.js&logoColor=white)](https://nextjs.org/)
+[![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Prisma](https://img.shields.io/badge/Prisma-6-2D3748?style=flat-square&logo=prisma&logoColor=white)](https://www.prisma.io/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![Leaflet](https://img.shields.io/badge/Leaflet-199900?style=flat-square&logo=leaflet&logoColor=white)](https://leafletjs.com/)
+[![GitHub stars](https://img.shields.io/github/stars/AliAbdullahpgr/MaslaSolve?style=flat-square&logo=github)](https://github.com/AliAbdullahpgr/MaslaSolve/stargazers)
+[![GitHub forks](https://img.shields.io/github/forks/AliAbdullahpgr/MaslaSolve?style=flat-square&logo=github)](https://github.com/AliAbdullahpgr/MaslaSolve/network/members)
+[![Live demo](https://img.shields.io/badge/Live_demo-masla--solve.vercel.app-0B1A24?style=flat-square)](https://masla-solve.vercel.app)
 
-The application is built with Next.js App Router, Prisma, PostgreSQL, NextAuth credentials authentication, Leaflet maps, UploadThing image uploads, and Google Gemini for image analysis, voice intake, text rewriting, embeddings, triage, and dashboard insights.
+<br/>
 
-## Core Functionality
+**Civic issue reporting and operations for Lahore**
 
-### Citizen Reporting
+Citizens report potholes, garbage, traffic, streetlights, sewage, and water problems. City staff review the inbox, update status, and inspect Gemini-assisted triage.
 
-- Browse city issues in map and list views.
-- Search and filter issues by urgency or ownership.
-- Submit a new report with photo upload or text-only details.
-- Use browser geolocation and an adjustable map pin to attach coordinates.
-- Let AI classify image reports by category and priority.
-- Record voice reports in Urdu, Roman Urdu, English, or mixed language.
-- Rewrite citizen descriptions into clearer civic language.
-- Detect likely duplicate reports using embeddings, location, category, and recency.
-- Submit reports anonymously.
+<br/>
 
-### Issue Detail
+[Live demo](https://masla-solve.vercel.app) &nbsp;•&nbsp; [Overview](#overview) &nbsp;•&nbsp; [Screenshots](#screenshots) &nbsp;•&nbsp; [Features](#features) &nbsp;•&nbsp; [Requirements](#requirements) &nbsp;•&nbsp; [Quick Start](#quick-start) &nbsp;•&nbsp; [Repository Layout](#repository-layout)
 
-- View issue title, category, priority, status, reporter, location, photo, timeline, and comments.
-- Upvote issues; reports automatically escalate to urgent after crossing 50 upvotes.
-- Add citizen or official comments.
-- See nearby issues and similar open reports.
-- Share reports through native browser sharing or WhatsApp.
-- Show before and after photos for resolved issues.
+</div>
 
-### Operations Dashboard
+---
 
-- Review all reports in an admin-style inbox.
-- Filter by area, category, status, and priority.
-- Search by issue ID, title, area, or location.
-- View live operational metrics for open, in-progress, resolved, and total issues.
-- Update report status from the detail drawer.
-- Inspect issue density on a Leaflet map.
-- Run streaming AI triage that validates photos, checks duplicates, routes the report to a department, drafts a citizen reply, and drafts a dispatch order.
+## Overview
 
-## Tech Stack
+MaslaSolve is a civic reporting app for Lahore. Residents browse a live map and list of neighborhood issues, submit a photo or text report, attach a map pin, and follow the status of each complaint. Operations staff use a separate dashboard to filter the inbox, inspect density on a Leaflet map, and move reports through reported, in progress, resolved, and rejected.
 
-- Next.js 15 with App Router
-- React 19
-- TypeScript
-- Prisma 6
-- PostgreSQL
-- NextAuth 5 beta with credentials login
-- Tailwind CSS
-- Leaflet and React Leaflet
-- UploadThing
-- Google Gemini API
-- Zod
-- bcryptjs
+The stack is Next.js App Router, React, TypeScript, Prisma, PostgreSQL, NextAuth credentials login, Tailwind CSS, Leaflet, UploadThing, and Google Gemini. Gemini handles image analysis, Urdu / Roman Urdu / English voice intake, description rewriting, duplicate detection with embeddings, dashboard insights, and streaming triage.
 
-## Project Structure
+Today the product covers two surfaces:
 
-```text
-src/app/                  App Router pages and API routes
-src/app/page.tsx          Citizen issue map and list
-src/app/report/page.tsx   Issue reporting flow
-src/app/dashboard/page.tsx Operations dashboard
-src/app/issue/[id]/       Issue detail page
-src/components/           Shared UI, maps, voice report, triage trace
-src/lib/                  API client helpers, Gemini helpers, tokens, data
-src/server/               Database and auth configuration
-prisma/schema.prisma      Source Prisma schema
-prisma/seed.ts            Demo users and sample issues
-generated/prisma/         Generated Prisma client output
-scripts/                  Maintenance and data backfill scripts
-public/images/            Static issue images
-```
+- the **citizen app**: map and feed, reporting, issue detail, comments, upvotes, and sharing
+- the **operations dashboard**: inbox metrics, filters, heatmap, analytics, and AI triage
+
+The live deployment is at [https://masla-solve.vercel.app](https://masla-solve.vercel.app).
+
+## Screenshots
+
+Captured from a local run with seeded Lahore demo issues, a signed-in citizen account, and a local admin session.
+
+<div align="center">
+
+| Citizen map | Citizen feed |
+| ----------- | ------------ |
+| ![Citizen map of Lahore issues](docs/screenshots/01-map.png) | ![Citizen issue feed](docs/screenshots/02-feed.png) |
+| **Reporting flow** | **Issue detail** |
+| ![Text reporting flow with map pin](docs/screenshots/04-report.png) | ![Issue detail with photo, votes, and tracker](docs/screenshots/03-issue.png) |
+| **Operations dashboard** | **Dashboard issue drawer** |
+| ![Operations inbox, metrics, and heatmap](docs/screenshots/05-dashboard.png) | ![Dashboard drawer for a selected issue](docs/screenshots/06-dashboard-detail.png) |
+
+</div>
+
+## Features
+
+### Citizen reporting
+
+- Browse issues on a Leaflet map or ranked list
+- Search by title, area, location, or issue ID
+- Filter the feed by all, urgent, or the signed-in user's reports
+- Submit a photo report or skip the photo and file a text report
+- Record a voice report in Urdu, Roman Urdu, English, or mixed language
+- Attach coordinates with browser geolocation and an adjustable map pin
+- Let Gemini classify photo reports by category and priority
+- Rewrite citizen descriptions into clearer civic language
+- Detect likely duplicate reports from embeddings, location, category, and recency
+- Submit reports anonymously
+
+### Issue detail
+
+- View title, category, priority, status, reporter, location, photo, timeline, and comments
+- Upvote issues; a report escalates to urgent after crossing 50 upvotes
+- Add citizen comments
+- See nearby open issues and similar reports
+- Share through the browser share sheet or WhatsApp
+- Show before and after photos for resolved issues
+
+### Operations dashboard
+
+- Review every report in an inbox with live open, in-progress, resolved, and total counts
+- Filter by area, category, status, and priority
+- Search by issue ID, title, area, or location
+- Update report status from the detail drawer
+- Inspect issue density on a Leaflet heatmap
+- Run streaming Gemini triage that validates photos, checks duplicates, routes the report to a department, and drafts a citizen reply plus a dispatch order
+- Map view, analytics, and crews tabs are present in the sidebar and currently show a coming-soon state
+
+### Platform
+
+- Credentials sign-up and sign-in with NextAuth
+- Role-aware routing: admins land on `/dashboard`, citizens land on `/`
+- Prisma schema for users, issues, comments, votes, and timeline items
+- Seed script for demo users and Lahore sample issues
+- Standalone Next.js output for deployment packaging
 
 ## Requirements
 
-- Node.js 20 or newer
-- npm
-- PostgreSQL
-- Google Gemini API key
-- UploadThing project credentials if photo uploads are used outside the local/demo setup
+| Requirement | Details |
+| ----------- | ------- |
+| **Runtime** | Node.js 20 or newer, npm |
+| **Database** | PostgreSQL reachable at `DATABASE_URL` |
+| **Local database helper** | Docker or Podman, used by `start-database.sh` |
+| **AI** | Google Gemini API key for analysis, voice, rewrite, embeddings, insights, and triage |
+| **Uploads** | UploadThing token for photo uploads |
+| **Auth** | `AUTH_SECRET` for NextAuth sessions |
 
-Docker or Podman can be used for the local PostgreSQL database through `start-database.sh`.
+### Environment variables
 
-## Environment Variables
+Copy `.env.example` to `.env` and fill in real values. Do not commit `.env`.
 
-Create a local `.env` file from the example:
+| Variable | Required | Purpose |
+| -------- | -------- | ------- |
+| `DATABASE_URL` | Yes | PostgreSQL connection string. The example uses `postgresql://postgres:password@localhost:5432/maslahal`. |
+| `AUTH_SECRET` | Yes in production | NextAuth secret. Generate one with `npx auth secret`. |
+| `GEMINI_API_KEY` | Yes | Google Gemini key used by image analysis, voice intake, rewriting, embeddings, insights, and triage. |
+| `UPLOADTHING_TOKEN` | For photo uploads | UploadThing token used by `/api/uploadthing` and `scripts/upload-images.mjs`. |
+| `SEED_ADMIN_PASSWORD` | For local admin sign-in | Set before `npm run db:seed` so `admin@maslasolve.pk` can sign in. Without it the admin user is created with no password. |
 
-```powershell
-Copy-Item .env.example .env
-```
+`src/env.js` validates `DATABASE_URL`, `GEMINI_API_KEY`, `AUTH_SECRET`, and optional `UPLOADTHING_TOKEN`. The production build script sets `SKIP_ENV_VALIDATION=1`.
 
-Required variables:
+## Quick Start
 
-```env
-DATABASE_URL="postgresql://postgres:password@localhost:5432/maslahal"
-AUTH_SECRET="replace-with-a-generated-secret"
-GEMINI_API_KEY="replace-with-your-gemini-api-key"
-```
-
-Optional variables:
-
-```env
-AUTH_DISCORD_ID=""
-AUTH_DISCORD_SECRET=""
-```
-
-UploadThing credentials may also be required for real uploads depending on the deployment environment. This app wires UploadThing through `src/app/api/uploadthing/core.ts`, but those variables are not currently validated in `src/env.js`.
-
-Generate an auth secret with:
+Clone the repository and install dependencies:
 
 ```bash
-npx auth secret
-```
-
-## Local Development
-
-Install dependencies:
-
-```bash
+git clone https://github.com/AliAbdullahpgr/MaslaSolve.git
+cd MaslaSolve
 npm install
 ```
 
-Start PostgreSQL. On Linux/macOS or WSL:
+Create a local environment file:
+
+```bash
+cp .env.example .env
+```
+
+Set `AUTH_SECRET`, `DATABASE_URL`, and `GEMINI_API_KEY` in `.env`. Add `UPLOADTHING_TOKEN` if you want photo uploads. To sign in as the seeded admin, also set `SEED_ADMIN_PASSWORD`.
+
+Start PostgreSQL. With Docker or Podman:
 
 ```bash
 ./start-database.sh
 ```
 
-Apply the Prisma schema:
+If you already have PostgreSQL running, create the `maslahal` database and point `DATABASE_URL` at it.
+
+Apply the Prisma schema and seed demo data:
 
 ```bash
 npm run db:push
-```
-
-Seed demo users and reports:
-
-```bash
 npm run db:seed
 ```
 
@@ -145,27 +163,26 @@ Start the development server:
 npm run dev
 ```
 
-Open:
+Open [http://localhost:3000](http://localhost:3000).
+
+### Demo accounts
+
+After `npm run db:seed`:
+
+| Role | Email | Password |
+| ---- | ----- | -------- |
+| Citizen | `ayesha@example.com` | `password` |
+| Citizen | `hassan@example.com` | `password` |
+| Citizen | `bilal@example.com` | `password` |
+| Admin | `admin@maslasolve.pk` | the value of `SEED_ADMIN_PASSWORD` |
+
+The sign-in page can fill the citizen demo account. There is no public admin login. Admins are sent to `/dashboard` after sign-in.
+
+### Available scripts
 
 ```text
-http://localhost:3000
-```
-
-## Demo Accounts
-
-After running the seed script:
-
-```text
-Citizen: ayesha@example.com / password
-```
-
-There is no public admin login. For a local admin, set `SEED_ADMIN_PASSWORD` before seeding and sign in as `admin@maslasolve.pk`. The admin account can access `/dashboard` from the home page.
-
-## Available Scripts
-
-```text
-npm run dev           Start the Next.js development server
-npm run build         Build the app with standalone output enabled
+npm run dev           Start the Next.js development server with Turbopack
+npm run build         Build the app with standalone output
 npm run start         Start the production server after build
 npm run preview       Build and start the production server
 npm run typecheck     Run TypeScript without emitting files
@@ -174,15 +191,70 @@ npm run lint          Run Next lint
 npm run lint:fix      Run Next lint with fixes
 npm run format:check  Check formatting with Prettier
 npm run format:write  Format supported files with Prettier
-npm run db:push       Push Prisma schema to the database
+npm run db:generate   Generate the Prisma client into generated/prisma
+npm run db:push       Push the Prisma schema to the database
 npm run db:migrate    Deploy existing Prisma migrations
 npm run db:studio     Open Prisma Studio
 npm run db:seed       Seed demo users and issues
 ```
 
-Note: `npm run db:generate` currently runs `prisma migrate dev`, despite the script name.
+`postinstall` also runs `prisma generate`.
 
-## Main Routes
+## Repository Layout
+
+```text
+MaslaSolve/
+├── docs/
+│   ├── screenshots/                         Local UI screenshots used by this README
+│   └── mongodb-database-layer-design.md     Optional MongoDB mapping notes
+├── generated/prisma/                        Generated Prisma client
+├── prisma/
+│   ├── schema.prisma                        Source Prisma schema
+│   └── seed.ts                              Demo users and sample issues
+├── public/
+│   └── images/                              Local demo issue photos
+├── scripts/
+│   ├── backfill-embeddings.mjs              Backfill Gemini embeddings
+│   ├── patch-issue-photos.mjs               Patch stored issue photo URLs
+│   └── upload-images.mjs                    Upload local demo images to UploadThing
+├── src/
+│   ├── app/
+│   │   ├── api/                             Issue, auth, Gemini, and upload routes
+│   │   ├── auth/signin/                     Sign in
+│   │   ├── auth/signup/                     Sign up
+│   │   ├── dashboard/                       Operations dashboard
+│   │   ├── issue/[id]/                      Issue detail
+│   │   ├── report/                          New issue reporting flow
+│   │   ├── layout.tsx                       Root layout and fonts
+│   │   └── page.tsx                         Citizen map and list
+│   ├── components/                          Maps, voice report, triage trace, shared UI
+│   ├── lib/                                 API helpers, Gemini, tokens, UploadThing
+│   ├── server/                              Database client and NextAuth config
+│   ├── styles/globals.css                   Global styles
+│   └── env.js                               Environment variable schema
+├── .env.example                             Documented environment variables
+├── next.config.js                           Next.js config and image hosts
+├── package.json                             Scripts and dependencies
+├── patch.cjs                                Build-time fs permission patch
+└── start-database.sh                        Local PostgreSQL container helper
+```
+
+## Core Components
+
+- `src/app/page.tsx` — citizen map and list, search, filters, and report entry point
+- `src/app/report/page.tsx` — photo or text reporting, voice intake, map pin, and submit
+- `src/app/issue/[id]/page.tsx` — issue detail, timeline, comments, votes, nearby and similar reports
+- `src/app/dashboard/page.tsx` — operations inbox, metrics, filters, heatmap, and triage drawer
+- `src/components/leaflet-map.tsx` — Leaflet map, markers, clustering, and pin placement
+- `src/components/voice-report.tsx` — microphone capture for spoken complaints
+- `src/components/triage-trace.tsx` — streaming triage event display
+- `src/lib/gemini.ts` — Gemini image analysis, embeddings, transcription, and rewriting
+- `src/lib/api.ts` — client hooks and helpers for issues, votes, and comments
+- `src/server/auth/config.ts` — NextAuth credentials provider and JWT session callbacks
+- `prisma/schema.prisma` — users, issues, comments, votes, and timeline models
+- `prisma/seed.ts` — demo users and Lahore sample issues
+
+### Main routes
 
 ```text
 /                     Citizen map and issue list
@@ -191,10 +263,9 @@ Note: `npm run db:generate` currently runs `prisma migrate dev`, despite the scr
 /dashboard            Operations dashboard
 /auth/signin          Sign in
 /auth/signup          Sign up
-/coming-soon          Placeholder page
 ```
 
-## API Routes
+### API routes
 
 ```text
 GET    /api/issues                    List issues with optional filters
@@ -215,76 +286,81 @@ POST   /api/triage/[id]               Stream AI triage events over SSE
 POST   /api/auth/signup               Create a credentials-auth user
 ```
 
-NextAuth is mounted at:
+NextAuth is mounted at `/api/auth/[...nextauth]`. UploadThing is mounted at `/api/uploadthing`.
 
-```text
-/api/auth/[...nextauth]
-```
-
-UploadThing is mounted at:
-
-```text
-/api/uploadthing
-```
-
-## Database Model
+### Data model
 
 The Prisma schema defines:
 
-- `User`, `Account`, `Session`, and `VerificationToken` for authentication.
-- `Issue` for civic reports, including category, status, priority, location, optional coordinates, photos, embedding vectors, upvotes, and visibility flags.
-- `Comment` for citizen and official updates.
-- `Vote` for one vote per user per issue.
-- `TimelineItem` for report progress tracking.
+- `User`, `Account`, `Session`, and `VerificationToken` for authentication
+- `Issue` for civic reports, including category, status, priority, location, optional coordinates, photos, embedding vectors, upvotes, and visibility flags
+- `Comment` for citizen and official updates
+- `Vote` for one vote per user per issue
+- `TimelineItem` for report progress tracking
 
-Supported issue categories:
+Supported categories: `POTHOLE`, `GARBAGE`, `TRAFFIC`, `STREETLIGHT`, `SEWAGE`, `WATER`, `OTHER`
 
-```text
-POTHOLE, GARBAGE, TRAFFIC, STREETLIGHT, SEWAGE, WATER, OTHER
-```
+Supported statuses: `REPORTED`, `IN_PROGRESS`, `RESOLVED`, `REJECTED`
 
-Supported statuses:
+Supported priorities: `URGENT`, `HIGH`, `MEDIUM`, `LOW`
 
-```text
-REPORTED, IN_PROGRESS, RESOLVED, REJECTED
-```
+### Gemini usage
 
-Supported priorities:
+Gemini helpers live in `src/lib/gemini.ts`.
 
-```text
-URGENT, HIGH, MEDIUM, LOW
-```
+- `gemini-2.5-flash` analyzes issue images
+- `gemini-2.5-flash` transcribes and structures voice complaints
+- `gemini-2.5-flash` rewrites issue descriptions
+- `gemini-embedding-001` generates embeddings for duplicate detection
+- Triage uses Gemini to validate report photos, route reports by department, and draft operational text
 
-## AI Features
+If `GEMINI_API_KEY` is missing or invalid, non-AI reporting still works. Analysis, embeddings, insights, voice intake, and triage fail or fall back where the code provides a fallback.
 
-The Gemini integration is centralized in `src/lib/gemini.ts`.
-
-- `gemini-2.5-flash` analyzes issue images.
-- `gemini-2.5-flash` transcribes and structures voice complaints.
-- `gemini-2.5-flash` rewrites issue descriptions.
-- `gemini-embedding-001` generates embeddings for duplicate detection.
-- AI triage uses Gemini to validate report photos, route reports by department, and draft operational text.
-
-If `GEMINI_API_KEY` is missing or invalid, reporting still works only for non-AI paths. AI analysis, embeddings, insights, voice intake, and triage will fail or fall back where the code provides a fallback.
-
-## Deployment Notes
-
-The Next.js config uses standalone output and explicitly includes generated Prisma files for deployment packaging.
-
-Important deployment requirements:
-
-- Provide `DATABASE_URL`, `AUTH_SECRET`, and `GEMINI_API_KEY`.
-- Run Prisma migration or schema deployment against the production database.
-- Ensure the generated Prisma client output under `generated/prisma` is present during build.
-- Configure UploadThing credentials if photo uploads are needed.
-- Configure image host allowlists in `next.config.js` if adding new remote image domains.
-
-## Maintenance Scripts
+### Maintenance scripts
 
 ```text
 scripts/backfill-embeddings.mjs    Backfill embeddings for existing reports
 scripts/patch-issue-photos.mjs     Patch issue photo references
-scripts/upload-images.mjs          Upload static/demo images
+scripts/upload-images.mjs          Upload local demo images to UploadThing
 ```
 
 Review each script before running it against production data.
+
+## Deployment Notes
+
+The Next.js config uses standalone output and includes generated Prisma files for deployment packaging.
+
+- Provide `DATABASE_URL`, `AUTH_SECRET`, and `GEMINI_API_KEY`
+- Run Prisma schema deployment against the production database
+- Keep the generated Prisma client under `generated/prisma` available during build
+- Configure `UPLOADTHING_TOKEN` if photo uploads are needed
+- Add new remote image hosts to `next.config.js` if you introduce them
+
+The current image allowlist includes `images.unsplash.com` and `utfs.io`.
+
+## Contributing
+
+Contributions are welcome.
+
+You can help by:
+
+- reporting bugs with screenshots and reproduction steps
+- proposing reporting, dashboard, or data-model improvements
+- improving local setup, seed data, or documentation
+- sending pull requests for focused changes
+
+If you are making a larger change, open an issue first so the direction stays aligned with the project.
+
+## License
+
+This repository does not currently include a license file.
+
+---
+
+<div align="center">
+
+**MaslaSolve** · civic reporting for Lahore
+
+Live demo: [https://masla-solve.vercel.app](https://masla-solve.vercel.app)
+
+</div>

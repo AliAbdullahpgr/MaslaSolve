@@ -149,7 +149,7 @@ export default function DetailPage() {
   return (
     <div className="mx-auto h-[100dvh] max-w-md overflow-auto" style={{ background: T.paper, fontFamily: T.fontUI, color: T.ink[900], position: "relative" }}>
       {/* Hero image */}
-      <div style={{ position: "relative", height: 280, overflow: "hidden", background: `url(${(isResolved && issue.resolvedPhoto) ?? issue.photo}) center/cover, ${T.ink[300]}` }}>
+      <div style={{ position: "relative", height: 280, overflow: "hidden", background: `url("${(isResolved ? issue.resolvedPhoto ?? issue.photo : issue.photo) ?? ""}") center/cover, ${T.ink[300]}` }}>
         <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(11,26,36,0.5) 0%, transparent 30%, transparent 70%, rgba(11,26,36,0.6) 100%)" }} />
         <Link href="/">
           <button style={{ all: "unset", cursor: "pointer", position: "absolute", left: 14, top: 14, width: 38, height: 38, borderRadius: 99, background: "rgba(255,255,255,0.95)", backdropFilter: "blur(8px)", display: "flex", alignItems: "center", justifyContent: "center" }}>
