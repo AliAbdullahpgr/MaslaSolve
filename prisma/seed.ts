@@ -53,7 +53,7 @@ async function main() {
         area: "Gulberg",
         lat: 31.5125,
         lng: 74.3434,
-        photo: "https://images.unsplash.com/photo-1597007030739-6d2e7172ee6c?w=900&q=70",
+        photo: "/images/crateer%20sized%20pothole.png",
         upvotes: 312,
         reporterId: user1.id,
         timeline: [
@@ -73,7 +73,7 @@ async function main() {
         area: "DHA",
         lat: 31.47,
         lng: 74.42,
-        photo: "https://images.unsplash.com/photo-1519681393784-d120267933ba?w=900&q=70",
+        photo: "/images/street%20lights%20out%20for%20three%20nights.png",
         upvotes: 184,
         reporterId: user2.id,
         timeline: [
@@ -93,7 +93,7 @@ async function main() {
         area: "Old Lahore",
         lat: 31.55,
         lng: 74.31,
-        photo: "https://images.unsplash.com/photo-1611284446314-60a58ac0deb9?w=900&q=70",
+        photo: null,
         upvotes: 96,
         reporterId: user3.id,
       },
@@ -107,7 +107,7 @@ async function main() {
         area: "Cantt",
         lat: 31.52,
         lng: 74.38,
-        photo: "https://images.unsplash.com/photo-1567113463300-102a7eb3cb26?w=900&q=70",
+        photo: "/images/Traffic%20signal%20stuck%20on%20red.png",
         upvotes: 421,
         reporterId: user1.id,
       },
@@ -121,7 +121,7 @@ async function main() {
         area: "Iqbal Town",
         lat: 31.53,
         lng: 74.29,
-        photo: "https://images.unsplash.com/photo-1558618047-3c8c76ca7d13?w=900&q=70",
+        photo: "/images/Sewage%20overlow%20on%20side%20street.png",
         upvotes: 67,
         reporterId: user2.id,
       },
@@ -135,8 +135,8 @@ async function main() {
         area: "Mall Road",
         lat: 31.56,
         lng: 74.31,
-        photo: "https://images.unsplash.com/photo-1601933470928-c4adff8704e8?w=900&q=70",
-        resolvedPhoto: "https://images.unsplash.com/photo-1601933470928-c4adff8704e8?w=900&q=70",
+        photo: "/images/Pothole%20resolved%20%E2%80%94%20Mall%20Rd%20near%20GPO%20before.png",
+        resolvedPhoto: "/images/Pothole%20resolved%20%E2%80%94%20Mall%20Rd%20near%20GPO%20Afer.png",
         upvotes: 211,
         reporterId: user3.id,
       },
@@ -176,7 +176,11 @@ async function main() {
   }
 
   console.log("\nDone! Demo accounts:");
-  console.log("  Admin: admin@maslasolve.pk / admin123");
+  if (process.env.SEED_ADMIN_PASSWORD) {
+    console.log("  Admin: admin@maslasolve.pk (password from SEED_ADMIN_PASSWORD)");
+  } else {
+    console.log("  Admin: admin@maslasolve.pk (no password set; cannot sign in)");
+  }
   console.log("  Citizen: ayesha@example.com / password");
 }
 
